@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HookGuard</string>
+    <string name="app_title">隐私防护</string>
+    <string name="lsp_required">需要 LSPosed 框架</string>
+    <string name="lsp_activate_tip">请在 LSPosed 管理器中启用本模块</string>
+    <string name="status_unknown">状态未知</string>
+    <string name="status_active">模块已激活</string>
+    <string name="status_inactive">模块未激活</string>
+</resources>

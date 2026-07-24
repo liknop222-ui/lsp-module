@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.assetsandbox.dumper"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
+
+    <!-- 存储权限 -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+
+    <application
+        android:label="AssetSandboxDumper"
+        android:icon="@android:drawable/ic_menu_save"
+        android:theme="@android:style/Theme.Material.Light"
+        android:allowBackup="false">
+
+        <!-- 主 Activity -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 广播接收器 -->
+        <receiver
+            android:name=".DumpReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.assetsandbox.dumper.TRIGGER_DUMP" />
+                <action android:name="com.assetsandbox.dumper.SCAN_MEMORY" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Xposed 模块元数据 -->
+        <meta-data
+            android:name="xposedmodule"
+            android:value="true" />
+        <meta-data
+            android:name="xposeddescription"
+            android:value="通用型资源动态全量解密 - 沙箱包裹+透明Tee+内存Dump" />
+        <meta-data
+            android:name="xposedminversion"
+            android:value="93" />
+        <meta-data
+            android:name="xposedscope"
+            android:resource="@xml/xposed_scope" />
+
+    </application>
+
+</manifest>

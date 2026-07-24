@@ -1,0 +1,4 @@
+INFO  2026-07-23T17:13:10 +1122ms service=server-proxy version=0.1.0 args=[] process_role=main run_id=5e747881-c77b-475c-8e8a-c2af01620a8d mimocode
+INFO  2026-07-23T17:13:13 +3311ms service=server-proxy directory=/data/data/com.termux/files/home creating instance
+INFO  2026-07-23T17:13:13 +14ms service=project directory=/data/data/com.termux/files/home fromDirectory
+INFO  2026-07-23T17:13:13 +139ms service=db path=/data/data/com.termux/files/home/.local/share/mimocode/mimocode.db opening database

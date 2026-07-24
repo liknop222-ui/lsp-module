@@ -1,0 +1,5 @@
+[user]
+	name = liknop222-ui
+	email = Liknop222@gmail.com
+[credential]
+	helper = store --file=~/.config/git/credentials

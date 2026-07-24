@@ -1,0 +1,101 @@
+INFO  2026-07-23T17:13:11 +663ms service=server method=GET path=/session request
+INFO  2026-07-23T17:13:11 +2ms service=server status=started method=GET path=/session request
+INFO  2026-07-23T17:13:11 +6ms service=server-proxy directory=/data/data/com.termux/files/home creating instance
+INFO  2026-07-23T17:13:11 +14ms service=project directory=/data/data/com.termux/files/home fromDirectory
+INFO  2026-07-23T17:13:11 +3ms service=server method=GET path=/config/providers request
+INFO  2026-07-23T17:13:11 +0ms service=server status=started method=GET path=/config/providers request
+INFO  2026-07-23T17:13:11 +1ms service=server method=GET path=/provider request
+INFO  2026-07-23T17:13:11 +0ms service=server status=started method=GET path=/provider request
+INFO  2026-07-23T17:13:11 +0ms service=server method=GET path=/experimental/console request
+INFO  2026-07-23T17:13:11 +0ms service=server status=started method=GET path=/experimental/console request
+INFO  2026-07-23T17:13:11 +1ms service=server method=GET path=/agent request
+INFO  2026-07-23T17:13:11 +0ms service=server status=started method=GET path=/agent request
+INFO  2026-07-23T17:13:11 +0ms service=server method=GET path=/config request
+INFO  2026-07-23T17:13:11 +1ms service=server status=started method=GET path=/config request
+INFO  2026-07-23T17:13:11 +0ms service=server method=GET path=/path request
+INFO  2026-07-23T17:13:11 +0ms service=server status=started method=GET path=/path request
+INFO  2026-07-23T17:13:11 +1ms service=server method=GET path=/project/current request
+INFO  2026-07-23T17:13:11 +0ms service=server status=started method=GET path=/project/current request
+INFO  2026-07-23T17:13:11 +77ms service=db path=/data/data/com.termux/files/home/.local/share/mimocode/mimocode.db opening database
+INFO  2026-07-23T17:13:11 +45ms service=db count=34 mode=bundled applying migrations
+INFO  2026-07-23T17:13:11 +41ms service=file init
+INFO  2026-07-23T17:13:11 +28ms service=actor.registry orphan recovery complete
+INFO  2026-07-23T17:13:11 +29ms service=inbox inbox gc-on-init complete
+INFO  2026-07-23T17:13:11 +128ms service=server-proxy directory=/data/data/com.termux/files/home bootstrapping
+INFO  2026-07-23T17:13:11 +22ms service=config path=/data/data/com.termux/files/home/.config/mimocode/config.json loading
+INFO  2026-07-23T17:13:11 +1ms service=config path=/data/data/com.termux/files/home/.config/mimocode/mimocode.json loading
+INFO  2026-07-23T17:13:11 +1ms service=config path=/data/data/com.termux/files/home/.config/mimocode/mimocode.jsonc loading
+INFO  2026-07-23T17:13:11 +349ms service=plugin name=TP loading internal plugin
+INFO  2026-07-23T17:13:11 +1ms service=plugin name=AP loading internal plugin
+INFO  2026-07-23T17:13:11 +0ms service=plugin name=OP loading internal plugin
+INFO  2026-07-23T17:13:11 +1ms service=plugin name=BP loading internal plugin
+INFO  2026-07-23T17:13:11 +0ms service=plugin name=bP loading internal plugin
+INFO  2026-07-23T17:13:11 +1ms service=plugin name=$c loading internal plugin
+INFO  2026-07-23T17:13:11 +0ms service=plugin name=RU loading internal plugin
+INFO  2026-07-23T17:13:11 +0ms service=plugin name=Kc loading internal plugin
+INFO  2026-07-23T17:13:11 +1ms service=plugin name=Uc loading internal plugin
+INFO  2026-07-23T17:13:11 +0ms service=plugin name=Tc loading internal plugin
+INFO  2026-07-23T17:13:12 +1ms service=plugin name=Pc loading internal plugin
+INFO  2026-07-23T17:13:12 +2ms service=bus type=* subscribing
+INFO  2026-07-23T17:13:12 +5ms service=bus type=command.executed subscribing
+INFO  2026-07-23T17:13:12 +4ms service=bus type=metrics.model_call subscribing
+INFO  2026-07-23T17:13:12 +2ms service=bus type=metrics.tool_call subscribing
+INFO  2026-07-23T17:13:12 +1ms service=bus type=metrics.agent_request subscribing
+INFO  2026-07-23T17:13:12 +12ms service=provider status=started state
+INFO  2026-07-23T17:13:12 +65ms service=server status=completed duration=818 method=GET path=/path request
+INFO  2026-07-23T17:13:12 +0ms service=server status=completed duration=817 method=GET path=/project/current request
+INFO  2026-07-23T17:13:12 +0ms service=server status=completed duration=820 method=GET path=/experimental/console request
+INFO  2026-07-23T17:13:12 +0ms service=server status=completed duration=818 method=GET path=/config request
+INFO  2026-07-23T17:13:12 +0ms service=server status=completed duration=844 method=GET path=/session request
+INFO  2026-07-23T17:13:12 +122ms service=provider init
+INFO  2026-07-23T17:13:12 +201ms service=provider providerID=mimo found
+INFO  2026-07-23T17:13:12 +1ms service=provider providerID=xiaomi found
+INFO  2026-07-23T17:13:12 +0ms service=provider status=completed duration=389 state
+INFO  2026-07-23T17:13:12 +266ms service=server status=completed duration=1410 method=GET path=/provider request
+INFO  2026-07-23T17:13:12 +0ms service=server status=completed duration=1411 method=GET path=/config/providers request
+INFO  2026-07-23T17:13:12 +64ms service=lsp all LSPs are disabled
+INFO  2026-07-23T17:13:12 +2ms service=bus type=session.updated subscribing
+INFO  2026-07-23T17:13:12 +0ms service=bus type=message.updated subscribing
+INFO  2026-07-23T17:13:12 +0ms service=bus type=message.part.updated subscribing
+INFO  2026-07-23T17:13:12 +1ms service=bus type=session.diff subscribing
+INFO  2026-07-23T17:13:12 +0ms service=bus type=session.deleted subscribing
+INFO  2026-07-23T17:13:12 +2ms service=format all formatters are disabled
+INFO  2026-07-23T17:13:12 +0ms service=format init
+INFO  2026-07-23T17:13:12 +8ms service=file.watcher directory=/data/data/com.termux/files/home init
+INFO  2026-07-23T17:13:12 +3ms service=file.watcher directory=/data/data/com.termux/files/home platform=linux backend=inotify watcher backend
+INFO  2026-07-23T17:13:12 +6ms service=bus type=message.part.updated subscribing
+INFO  2026-07-23T17:13:12 +1ms service=bus type=message.part.removed subscribing
+WARN  2026-07-23T17:13:12 +11ms service=config dir=/data/data/com.termux/files/home/.config/mimocode error=Cause([Fail(NpmInstallFailedError (cause: @mimo-ai/plugin: No matching version found for @mimo-ai/plugin@0.1.0.))]) background dependency install failed
+INFO  2026-07-23T17:13:12 +20ms service=history.backfill sessions=0 backfill complete
+INFO  2026-07-23T17:13:12 +25ms service=server status=completed duration=1552 method=GET path=/agent request
+INFO  2026-07-23T17:13:13 +241ms service=server method=GET path=/command request
+INFO  2026-07-23T17:13:13 +0ms service=server status=started method=GET path=/command request
+INFO  2026-07-23T17:13:13 +43ms service=server method=GET path=/lsp request
+INFO  2026-07-23T17:13:13 +0ms service=server status=started method=GET path=/lsp request
+INFO  2026-07-23T17:13:13 +7ms service=server status=completed duration=7 method=GET path=/lsp request
+INFO  2026-07-23T17:13:13 +1ms service=server method=GET path=/mcp request
+INFO  2026-07-23T17:13:13 +0ms service=server status=started method=GET path=/mcp request
+INFO  2026-07-23T17:13:13 +8ms service=server status=completed duration=8 method=GET path=/mcp request
+INFO  2026-07-23T17:13:13 +0ms service=server method=GET path=/experimental/resource request
+INFO  2026-07-23T17:13:13 +0ms service=server status=started method=GET path=/experimental/resource request
+INFO  2026-07-23T17:13:13 +6ms service=server status=completed duration=6 method=GET path=/experimental/resource request
+INFO  2026-07-23T17:13:13 +0ms service=server method=GET path=/formatter request
+INFO  2026-07-23T17:13:13 +0ms service=server status=started method=GET path=/formatter request
+INFO  2026-07-23T17:13:13 +4ms service=server status=completed duration=4 method=GET path=/formatter request
+INFO  2026-07-23T17:13:13 +1ms service=server method=GET path=/session/status request
+INFO  2026-07-23T17:13:13 +1ms service=server status=started method=GET path=/session/status request
+INFO  2026-07-23T17:13:13 +25ms service=server status=completed duration=25 method=GET path=/session/status request
+INFO  2026-07-23T17:13:13 +6ms service=server method=GET path=/provider/auth request
+INFO  2026-07-23T17:13:13 +1ms service=server status=started method=GET path=/provider/auth request
+INFO  2026-07-23T17:13:13 +22ms service=server status=completed duration=20 method=GET path=/provider/auth request
+INFO  2026-07-23T17:13:13 +1ms service=server method=GET path=/vcs request
+INFO  2026-07-23T17:13:13 +0ms service=server status=started method=GET path=/vcs request
+INFO  2026-07-23T17:13:13 +4ms service=server status=completed duration=4 method=GET path=/vcs request
+INFO  2026-07-23T17:13:13 +0ms service=server method=GET path=/experimental/workspace request
+INFO  2026-07-23T17:13:13 +0ms service=server status=started method=GET path=/experimental/workspace request
+INFO  2026-07-23T17:13:13 +4ms service=server status=completed duration=4 method=GET path=/experimental/workspace request
+INFO  2026-07-23T17:13:13 +48ms service=skill count=15 init
+INFO  2026-07-23T17:13:13 +2ms service=server status=completed duration=184 method=GET path=/command request
+INFO  2026-07-23T17:13:13 +1ms service=server method=GET path=/experimental/workspace/status request
+INFO  2026-07-23T17:13:13 +0ms service=server status=started method=GET path=/experimental/workspace/status request
+INFO  2026-07-23T17:13:13 +9ms service=server status=completed duration=7 method=GET path=/experimental/workspace/status request

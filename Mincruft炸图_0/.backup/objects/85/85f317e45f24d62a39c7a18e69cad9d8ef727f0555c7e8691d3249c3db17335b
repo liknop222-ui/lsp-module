@@ -1,0 +1,291 @@
+<?php
+/**
+ * 方块联机 · 实时同步API（位置/聊天/世界更新）
+ * 设计：Redis 热数据 + MariaDB 冷持久化，双写保证实时性与可靠性
+ */
+
+/**
+ * 推送玩家状态到服务器
+ * POST /api/sync/push
+ * Body: { room_id, position_x, position_y, position_z, rotation_y, velocity_x, velocity_y, velocity_z, health, score }
+ */
+function push($method) {
+    if ($method !== 'POST') jsonResponse(['error' => '请使用POST'], 405);
+    $user = authenticateUser();
+    if (!$user) jsonResponse(['error' => '请先登录'], 401);
+    
+    $data = json_decode(file_get_contents('php://input'), true);
+    $roomId = (int)($data['room_id'] ?? 0);
+    if (!$roomId) jsonResponse(['error' => '请提供房间ID'], 400);
+    
+    // 校验玩家是否在该房间中
+    $db = getDB();
+    $stmt = $db->prepare('SELECT id, status FROM rooms WHERE id = ?');
+    $stmt->execute([$roomId]);
+    $room = $stmt->fetch();
+    if (!$room || $room['status'] !== 'playing') {
+        jsonResponse(['error' => '房间不在游戏中'], 403);
+    }
+    
+    // 更新玩家心跳时间
+    $stmt = $db->prepare('UPDATE room_players SET last_sync = NOW(), position_x = ?, position_y = ?, position_z = ?, rotation_y = ?, health = ?, score = ? WHERE room_id = ? AND user_id = ? AND is_online = 1');
+    $stmt->execute([
+        (float)($data['position_x'] ?? 0),
+        (float)($data['position_y'] ?? 10),
+        (float)($data['position_z'] ?? 0),
+        (float)($data['rotation_y'] ?? 0),
+        (float)($data['health'] ?? 100),
+        (int)($data['score'] ?? 0),
+        $roomId,
+        $user['id']
+    ]);
+    
+    // 同步写入Redis（用于高速读取）
+    $redis = getRedis();
+    if ($redis) {
+        $key = 'room:' . $roomId . ':players';
+        $playerData = json_encode([
+            'id' => $user['id'],
+            'name' => $user['username'],
+            'x' => (float)($data['position_x'] ?? 0),
+            'y' => (float)($data['position_y'] ?? 10),
+            'z' => (float)($data['position_z'] ?? 0),
+            'ry' => (float)($data['rotation_y'] ?? 0),
+            'vx' => (float)($data['velocity_x'] ?? 0),
+            'vy' => (float)($data['velocity_y'] ?? 0),
+            'vz' => (float)($data['velocity_z'] ?? 0),
+            'hp' => (float)($data['health'] ?? 100),
+            'sc' => (int)($data['score'] ?? 0),
+            'skin' => $user['avatar_skin'],
+            'color' => $user['avatar_color'],
+            'face' => $user['avatar_face_url'],
+            'ts' => time(),
+        ]);
+        $redis->hSet($key, $user['id'], $playerData);
+        $redis->expire($key, 120); // 2分钟过期，持续推送保持活跃
+    }
+    
+    jsonResponse(['success' => true, 'server_time' => time()]);
+}
+
+/**
+ * 拉取房间内所有在线玩家的状态
+ * GET /api/sync/pull?room_id=xxx
+ * 优先从Redis读取，降级到DB
+ */
+function pull($method) {
+    if ($method !== 'GET') jsonResponse(['error' => '请使用GET'], 405);
+    $user = authenticateUser();
+    if (!$user) jsonResponse(['error' => '请先登录'], 401);
+    
+    $roomId = (int)($_GET['room_id'] ?? 0);
+    if (!$roomId) jsonResponse(['error' => '请提供房间ID'], 400);
+    
+    $db = getDB();
+    $stmt = $db->prepare('SELECT status FROM rooms WHERE id = ?');
+    $stmt->execute([$roomId]);
+    $room = $stmt->fetch();
+    if (!$room) jsonResponse(['error' => '房间不存在'], 404);
+    if ($room['status'] !== 'playing') jsonResponse(['error' => '房间未开始'], 403);
+    
+    // 尝试从Redis读取
+    $redis = getRedis();
+    $players = [];
+    
+    if ($redis) {
+        $key = 'room:' . $roomId . ':players';
+        $raw = $redis->hGetAll($key);
+        if (!empty($raw)) {
+            foreach ($raw as $uid => $json) {
+                $p = json_decode($json, true);
+                if ($p && $p['id'] != $user['id']) {
+                    $players[] = $p;
+                }
+            }
+            // 同时获取最新的聊天增量
+            $chatKey = 'room:' . $roomId . ':chat';
+            $lastId = (int)($redis->get($chatKey . ':last') ?: 0);
+            // 获取世界更新
+            $worldKey = 'room:' . $roomId . ':world_updates';
+            $worldUpdates = [];
+            $rawWorld = $redis->lRange($worldKey, 0, -1);
+            foreach ($rawWorld as $w) {
+                $worldUpdates[] = json_decode($w, true);
+            }
+            jsonResponse([
+                'success' => true,
+                'players' => $players,
+                'last_chat_id' => $lastId,
+                'world_updates' => $worldUpdates,
+                'server_time' => time(),
+            ]);
+            return;
+        }
+    }
+    
+    // 降级：从MariaDB读取
+    $stmt = $db->prepare('SELECT rp.user_id, rp.player_name, rp.avatar_skin, rp.avatar_color, rp.avatar_face_url, rp.position_x, rp.position_y, rp.position_z, rp.rotation_y, rp.health, rp.score, UNIX_TIMESTAMP(rp.last_sync) as last_ts FROM room_players rp WHERE rp.room_id = ? AND rp.is_online = 1 AND rp.user_id != ? AND rp.last_sync > DATE_SUB(NOW(), INTERVAL 30 SECOND)');
+    $stmt->execute([$roomId, $user['id']]);
+    $rows = $stmt->fetchAll();
+    
+    foreach ($rows as $r) {
+        $players[] = [
+            'id' => (int)$r['user_id'],
+            'name' => $r['player_name'],
+            'x' => (float)$r['position_x'],
+            'y' => (float)$r['position_y'],
+            'z' => (float)$r['position_z'],
+            'ry' => (float)$r['rotation_y'],
+            'vx' => 0, 'vy' => 0, 'vz' => 0,
+            'hp' => (float)$r['health'],
+            'sc' => (int)$r['score'],
+            'skin' => $r['avatar_skin'],
+            'color' => $r['avatar_color'],
+            'face' => $r['avatar_face_url'],
+            'ts' => (int)$r['last_ts'],
+        ];
+    }
+    
+    jsonResponse([
+        'success' => true,
+        'players' => $players,
+        'server_time' => time(),
+    ]);
+}
+
+/**
+ * 发送聊天消息
+ * POST /api/sync/chat
+ * Body: { room_id, message }
+ */
+function sendChat($method) {
+    if ($method !== 'POST') jsonResponse(['error' => '请使用POST'], 405);
+    $user = authenticateUser();
+    if (!$user) jsonResponse(['error' => '请先登录'], 401);
+    
+    $data = json_decode(file_get_contents('php://input'), true);
+    $roomId = (int)($data['room_id'] ?? 0);
+    $message = trim($data['message'] ?? '');
+    
+    if (!$roomId) jsonResponse(['error' => '请提供房间ID'], 400);
+    if ($message === '') jsonResponse(['error' => '消息不能为空'], 400);
+    if (mb_strlen($message) > 500) jsonResponse(['error' => '消息不能超过500字'], 400);
+    
+    // 校验在房间中
+    $db = getDB();
+    $stmt = $db->prepare('SELECT id FROM room_players WHERE room_id = ? AND user_id = ? AND is_online = 1');
+    $stmt->execute([$roomId, $user['id']]);
+    if (!$stmt->fetch()) jsonResponse(['error' => '你不在该房间中'], 403);
+    
+    // 存入MariaDB
+    $stmt = $db->prepare('INSERT INTO chat_messages (room_id, sender_name, message) VALUES (?, ?, ?)');
+    $stmt->execute([$roomId, $user['username'], $message]);
+    $msgId = $db->lastInsertId();
+    
+    // 同步写入Redis（缓存最近消息用于快速拉取）
+    $redis = getRedis();
+    if ($redis) {
+        $key = 'room:' . $roomId . ':chat';
+        $redis->rPush($key, json_encode([
+            'id' => (int)$msgId,
+            'sender' => $user['username'],
+            'msg' => $message,
+            'time' => date('H:i:s'),
+        ]));
+        $redis->expire($key, 600);
+        $redis->lTrim($key, -100, -1); // 保留最近100条
+        $redis->set($key . ':last', $msgId);
+    }
+    
+    jsonResponse(['success' => true, 'message_id' => (int)$msgId]);
+}
+
+/**
+ * 获取聊天历史
+ * GET /api/sync/chat_history?room_id=xxx&since_id=0
+ */
+function chatHistory($method) {
+    if ($method !== 'GET') jsonResponse(['error' => '请使用GET'], 405);
+    $roomId = (int)($_GET['room_id'] ?? 0);
+    $sinceId = (int)($_GET['since_id'] ?? 0);
+    if (!$roomId) jsonResponse(['error' => '请提供房间ID'], 400);
+    
+    $db = getDB();
+    if ($sinceId > 0) {
+        $stmt = $db->prepare('SELECT id, sender_name, message, created_at FROM chat_messages WHERE room_id = ? AND id > ? ORDER BY id ASC LIMIT 200');
+        $stmt->execute([$roomId, $sinceId]);
+    } else {
+        $stmt = $db->prepare('SELECT id, sender_name, message, created_at FROM chat_messages WHERE room_id = ? ORDER BY id DESC LIMIT 50');
+        $stmt->execute([$roomId]);
+    }
+    $messages = $stmt->fetchAll();
+    
+    // 格式化
+    $result = [];
+    foreach ($messages as $m) {
+        $result[] = [
+            'id' => (int)$m['id'],
+            'sender' => $m['sender_name'],
+            'msg' => $m['message'],
+            'time' => $m['created_at'],
+        ];
+    }
+    
+    jsonResponse(['success' => true, 'messages' => $result]);
+}
+
+/**
+ * 世界方块更新（TNT爆炸、方块破坏/放置）
+ * POST /api/sync/world_update
+ * Body: { room_id, type: "break"|"place"|"explosion", blocks: [{x,y,z,block_type,action}...] }
+ */
+function worldUpdate($method) {
+    if ($method !== 'POST') jsonResponse(['error' => '请使用POST'], 405);
+    $user = authenticateUser();
+    if (!$user) jsonResponse(['error' => '请先登录'], 401);
+    
+    $data = json_decode(file_get_contents('php://input'), true);
+    $roomId = (int)($data['room_id'] ?? 0);
+    $blocks = $data['blocks'] ?? [];
+    
+    if (!$roomId) jsonResponse(['error' => '请提供房间ID'], 400);
+    if (empty($blocks)) jsonResponse(['error' => '没有方块更新数据'], 400);
+    
+    $db = getDB();
+    // 校验房间在游戏中
+    $stmt = $db->prepare('SELECT status FROM rooms WHERE id = ?');
+    $stmt->execute([$roomId]);
+    $room = $stmt->fetch();
+    if (!$room || $room['status'] !== 'playing') {
+        jsonResponse(['error' => '房间不在游戏中'], 403);
+    }
+    
+    // 写入Redis广播给其他玩家
+    $redis = getRedis();
+    if ($redis) {
+        $key = 'room:' . $roomId . ':world_updates';
+        foreach ($blocks as $block) {
+            $redis->rPush($key, json_encode([
+                'x' => (int)($block['x'] ?? 0),
+                'y' => (int)($block['y'] ?? 0),
+                'z' => (int)($block['z'] ?? 0),
+                'type' => $block['block_type'] ?? 'air',
+                'action' => $block['action'] ?? 'break',
+                'by' => $user['username'],
+            ]));
+        }
+        $redis->expire($key, 120);
+        $redis->lTrim($key, -500, -1);
+        
+        // 标记房间有更新
+        $redis->set('room:' . $roomId . ':dirty', 1, 300);
+    }
+    
+    // 批量持久化到世界备份
+    if (count($blocks) >= 10) {
+        $stmt = $db->prepare('INSERT INTO world_backups (room_id, world_data) VALUES (?, ?)');
+        $stmt->execute([$roomId, json_encode($blocks)]);
+    }
+    
+    jsonResponse(['success' => true, 'count' => count($blocks)]);
+}

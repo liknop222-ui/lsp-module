@@ -1,0 +1,126 @@
+import * as THREE from 'three';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+// ========== 网络配置 ==========
+const API = '/api/';
+let authToken = localStorage.getItem('token') || '';
+let myUser = null;
+let currentRoom = null;
+let onlinePlayers = {};
+let lastChatId = 0;
+let remoteWorldUpdates = [];
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.opacity = 1;
+  setTimeout(() => t.style.opacity = 0, 2000);
+}
+
+async function apiCall(route, body = null, method = null) {
+  const opts = { headers: { 'Content-Type': 'application/json' } };
+  if (authToken) opts.headers['Authorization'] = 'Bearer ' + authToken;
+  if (body) { opts.method = method || 'POST'; opts.body = JSON.stringify(body); }
+  else if (method) opts.method = method;
+  else opts.method = 'GET';
+  const res = await fetch(API + route, opts);
+  const json = await res.json();
+  if (!json.success && json.error) throw new Error(json.error);
+  return json;
+}
+
+// ========== UI 面板系统 ==========
+const overlay = document.getElementById('overlay');
+function showPanel(html) { overlay.innerHTML = '<div class="panel">' + html + '</div>'; overlay.style.display = 'flex'; }
+function hidePanel() { overlay.style.display = 'none'; overlay.innerHTML = ''; }
+window._tab = 'login';
+
+document.getElementById('menuBtn').addEventListener('click', () => {
+  if (overlay.style.display === 'flex') { hidePanel(); return; }
+  if (!authToken) { showLoginPanel(); return; }
+  showMainMenu();
+});
+
+function showLoginPanel() {
+  showPanel(`<h2>方块联机</h2>
+    <div class="tabs"><button class="${window._tab==='login'?'active':''}" id="tabL">登录</button><button class="${window._tab==='reg'?'active':''}" id="tabR">注册</button></div>
+    ${window._tab==='reg'?'<form id="authForm"><h3>注册新账号</h3><input name="username" placeholder="用户名 (2-16字)"><input name="password" type="password" placeholder="密码 (至少6位)"><button type="submit" class="btn-blue">注册</button></form>':
+    '<form id="authForm"><h3>登录已有账号</h3><input name="username" placeholder="用户名"><input name="password" type="password" placeholder="密码"><button type="submit" class="btn-blue">登录</button></form>'}
+    <button class="btn-orange" id="guestBtn">游客登录</button>`);
+  document.getElementById('tabL').onclick = () => { window._tab = 'login'; showLoginPanel(); };
+  document.getElementById('tabR').onclick = () => { window._tab = 'reg'; showLoginPanel(); };
+  document.getElementById('authForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      const route = window._tab === 'reg' ? 'user/register' : 'user/login';
+      const data = await apiCall(route, { username: fd.get('username'), password: fd.get('password') });
+      authToken = data.token || data.user?.token;
+      myUser = data.user || data;
+      if (authToken) localStorage.setItem('token', authToken);
+      showToast('欢迎，' + myUser.username + '！');
+      hidePanel();
+      initGameWorld();
+    } catch (err) { showToast(err.message); }
+  });
+  document.getElementById('guestBtn').onclick = async () => {
+    try { const data = await apiCall('user/guest', {}); authToken = data.token; myUser = data.user; localStorage.setItem('token', authToken); showToast('游客登录成功！'); hidePanel(); initGameWorld(); } catch (err) { showToast(err.message); }
+  };
+}
+
+function showMainMenu() {
+  showPanel(`<h2>方块联机</h2><p style="font-size:14px;color:#4fc3f7;margin-bottom:10px">👤 ${myUser.username} | Lv.${myUser.level}</p>
+    <div class="tabs"><button class="active" id="tabRooms">房间大厅</button><button id="tabCreate">创建房间</button></div>
+    <div id="menuContent"></div>
+    <button class="btn-gray" style="margin-top:8px" id="leaveBtn">离开当前房间</button>
+    <button class="btn-red" style="margin-top:4px" id="logoutBtn">退出登录</button>`);
+  document.getElementById('tabRooms').onclick = () => { loadRoomList(); document.getElementById('tabRooms').classList.add('active'); document.getElementById('tabCreate').classList.remove('active'); };
+  document.getElementById('tabCreate').onclick = () => { showCreateRoom(); document.getElementById('tabCreate').classList.add('active'); document.getElementById('tabRooms').classList.remove('active'); };
+  document.getElementById('logoutBtn').onclick = () => { authToken = ''; myUser = null; localStorage.removeItem('token'); hidePanel(); showToast('已登出'); };
+  document.getElementById('leaveBtn').onclick = async () => {
+    if (currentRoom) { try { await apiCall('room/leave', { room_id: currentRoom.id }); } catch(e) {} currentRoom = null; onlinePlayers = {}; }
+    hidePanel(); showToast('已离开房间');
+  };
+  loadRoomList();
+}
+
+async function loadRoomList() {
+  try {
+    const data = await apiCall('room/list');
+    let html = '<h3>公开房间</h3><div id="roomList">';
+    if (!data.rooms || data.rooms.length === 0) html += '<p style="color:#888">暂无公开房间</p>';
+    else data.rooms.forEach(r => {
+      html += `<div class="room-item" onclick="window._joinByCode('${r.room_code}')"><div><div class="code">${r.room_code}</div><small>${r.room_name} · ${r.game_mode}</small></div><div class="label-pill">${r.current_players}/${r.max_players}人</div></div>`;
+    });
+    html += '</div><div style="margin-top:8px"><input id="codeInput" placeholder="输入6位房间号" maxlength="6" style="text-transform:uppercase;letter-spacing:4px;font-size:18px;text-align:center"><button class="btn-green" id="quickJoinBtn">加入房间</button></div>';
+    document.getElementById('menuContent').innerHTML = html;
+    document.getElementById('quickJoinBtn').onclick = () => joinRoomByCode(document.getElementById('codeInput').value);
+  } catch (err) { document.getElementById('menuContent').innerHTML = '<p style="color:red">加载失败</p>'; }
+}
+
+function showCreateRoom() {
+  document.getElementById('menuContent').innerHTML = `<h3>创建新房间</h3><input id="newRoomName" placeholder="房间名称" value="新房间"><select id="newGameMode" style="width:100%;padding:10px;margin:6px 0;border-radius:8px;border:2px solid #555;background:#1a1a2e;color:#eee;font-size:15px"><option value="creative">创造模式</option><option value="survival">生存模式</option><option value="battle">对战模式</option><option value="race">竞速模式</option><option value="parkour">跑酷模式</option><option value="build">建造模式</option></select><label style="font-size:13px;color:#aaa;display:flex;align-items:center;gap:8px"><input type="checkbox" id="isPublic" checked> 公开房间</label><button class="btn-blue" id="createRoomBtn">创建房间</button>`;
+  document.getElementById('createRoomBtn').onclick = async () => {
+    try {
+      const data = await apiCall('room/create', { room_name: document.getElementById('newRoomName').value, game_mode: document.getElementById('newGameMode').value, is_public: document.getElementById('isPublic').checked ? 1 : 0 });
+      currentRoom = data.room;
+      hidePanel();
+      showToast('房间创建成功！房号：' + currentRoom.room_code);
+      initGameWorld();
+    } catch (err) { showToast(err.message); }
+  };
+}
+
+async function joinRoomByCode(code) {
+  if (!code || code.length !== 6) { showToast('请输入6位房间号'); return; }
+  try {
+    const data = await apiCall('room/join', { room_code: code.toUpperCase() });
+    currentRoom = data.room;
+    hidePanel();
+    showToast('已加入房间：' + currentRoom.room_code);
+    initGameWorld();
+  } catch (err) { showToast(err.message); }
+}
+window._joinByCode = joinRoomByCode;

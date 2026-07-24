@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="#F5F5F5">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- 头部图标 + 标题 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="16dp">
+
+            <ImageView
+                android:id="@+id/iv_icon"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:src="@drawable/ic_launcher"
+                android:contentDescription="HookGuard图标" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="HookGuard"
+                android:textSize="24sp"
+                android:textColor="#1A73E8"
+                android:textStyle="bold"
+                android:layout_marginTop="8dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="全方位隐私防护模块"
+                android:textSize="14sp"
+                android:textColor="#666666"
+                android:layout_marginTop="4dp" />
+        </LinearLayout>
+
+        <!-- LSP 激活状态卡片 -->
+        <LinearLayout
+            android:id="@+id/layout_lsp_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="16dp"
+            android:layout_marginBottom="12dp"
+            android:elevation="2dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="LSPosed 激活状态"
+                android:textSize="16sp"
+                android:textColor="#333333"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical">
+
+                <View
+                    android:id="@+id/v_status_indicator"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:background="@drawable/status_dot_inactive"
+                    android:layout_marginEnd="8dp" />
+
+                <TextView
+                    android:id="@+id/tv_lsp_status"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="请在LSPosed管理器中启用本模块"
+                    android:textSize="14sp"
+                    android:textColor="#E65100" />
+            </LinearLayout>
+
+            <!-- 激活指引 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="激活步骤：\n1. 打开 LSPosed 管理器\n2. 找到 HookGuard 模块\n3. 勾选启用并选择目标应用\n4. 重启目标应用生效"
+                android:textSize="13sp"
+                android:textColor="#888888"
+                android:layout_marginTop="8dp"
+                android:lineSpacingExtra="4dp" />
+        </LinearLayout>
+
+        <!-- 功能介绍卡片 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="16dp"
+            android:layout_marginBottom="12dp"
+            android:elevation="2dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="防护功能 (8大模块)"
+                android:textSize="16sp"
+                android:textColor="#333333"
+                android:textStyle="bold" />
+
+            <!-- 功能列表 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="10dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="1. 设备指纹伪装 — 拦截IMEI/IMSI/MAC/序列号等设备标识"
+                    android:textSize="13sp"
+                    android:textColor="#555555"
+                    android:paddingVertical="4dp"
+                    android:drawableStart="@drawable/ic_check"
+                    android:drawablePadding="8dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="2. 环境检测对抗 — 防止检测Root/Xposed/Magisk环境"
+                    android:textSize="13sp"
+                    android:textColor="#555555"
+                    android:paddingVertical="4dp"
+                    android:drawableStart="@drawable/ic_check"
+                    android:drawablePadding="8dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="3. 调试检测对抗 — 阻断TracerPid/proc/self/status等检测"
+                    android:textSize="13sp"
+                    android:textColor="#555555"
+                    android:paddingVertical="4dp"
+                    android:drawableStart="@drawable/ic_check"
+                    android:drawablePadding="8dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="4. 类扫描检测对抗 — 防止遍历已加载类发现Hook痕迹"
+                    android:textSize="13sp"
+                    android:textColor="#555555"
+                    android:paddingVertical="4dp"
+                    android:drawableStart="@drawable/ic_check"
+                    android:drawablePadding="8dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="5. 文件检测对抗 — 屏蔽敏感文件/目录访问检测"
+                    android:textSize="13sp"
+                    android:textColor="#555555"
+                    android:paddingVertical="4dp"
+                    android:drawableStart="@drawable/ic_check"
+                    android:drawablePadding="8dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="6. 动态字符串对抗 — 解密/混淆字符串实时拦截"
+                    android:textSize="13sp"
+                    android:textColor="#555555"
+                    android:paddingVertical="4dp"
+                    android:drawableStart="@drawable/ic_check"
+                    android:drawablePadding="8dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="7. Native层对抗 — 拦截JNI/Syscall级别检测调用"
+                    android:textSize="13sp"
+                    android:textColor="#555555"
+                    android:paddingVertical="4dp"
+                    android:drawableStart="@drawable/ic_check"
+                    android:drawablePadding="8dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="8. 启动埋点对抗 — 伪造应用启动时间轴移除异常标记"
+                    android:textSize="13sp"
+                    android:textColor="#555555"
+                    android:paddingVertical="4dp"
+                    android:drawableStart="@drawable/ic_check"
+                    android:drawablePadding="8dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 兼容性说明 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="16dp"
+            android:layout_marginBottom="12dp"
+            android:elevation="2dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="兼容性"
+                android:textSize="16sp"
+                android:textColor="#333333"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="支持: 真机Root | 虚拟框架(VMOS/光速) | 模拟器(雷电/逍遥) | 分身空间(平行空间/双开助手) | 太极/应用转生\n\n最低要求: Android 8.0+ | LSPosed 1.8.6+"
+                android:textSize="13sp"
+                android:textColor="#555555"
+                android:layout_marginTop="8dp"
+                android:lineSpacingExtra="4dp" />
+        </LinearLayout>
+
+        <!-- 版本信息 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="HookGuard v1.0.0"
+            android:textSize="12sp"
+            android:textColor="#AAAAAA"
+            android:gravity="center"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="24dp" />
+
+    </LinearLayout>
+</ScrollView>

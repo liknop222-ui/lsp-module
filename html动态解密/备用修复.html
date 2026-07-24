@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML 动态解密工具（增强版）</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{padding:12px;background:#e0e5ec;font-family:"Microsoft YaHei",Arial,sans-serif;min-height:100vh}
+        .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding:16px;border-radius:16px;background:#e0e5ec;box-shadow:8px 8px 16px #a3b1c6,-8px -8px 16px #ffffff;flex-wrap:wrap;gap:10px}
+        .title{font-size:18px;font-weight:bold;color:#4a5568}
+        .btn-group{display:flex;gap:10px;flex-wrap:wrap}
+        button{padding:10px 16px;border:none;border-radius:10px;background:#e0e5ec;box-shadow:5px 5px 10px #a3b1c6,-5px -5px 10px #ffffff;color:#4a5568;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s}
+        button:hover{transform:translateY(-2px)}
+        button:active{box-shadow:inset 4px 4px 8px #a3b1c6,inset -4px -4px 8px #ffffff;transform:translateY(0)}
+        button:disabled{opacity:0.5;cursor:not-allowed}
+        button.primary{background:linear-gradient(135deg,#667eea,#764ba2);color:#fff}
+        button.success{background:linear-gradient(135deg,#48bb78,#38a169);color:#fff}
+        button.warning{background:linear-gradient(135deg,#ed8936,#dd6b20);color:#fff}
+        .container{display:flex;flex-direction:column;gap:12px;height:calc(100vh - 180px)}
+        .input-area,.preview-area,.log-area{flex:1;display:flex;flex-direction:column;gap:8px;background:#e0e5ec;padding:12px;border-radius:16px;box-shadow:8px 8px 16px #a3b1c6,-8px -8px 16px #ffffff;min-height:200px}
+        .log-area{flex:0 0 150px}
+        label{font-size:13px;color:#4a5568;font-weight:600;padding-left:4px;display:flex;justify-content:space-between;align-items:center}
+        .status-badge{font-size:11px;padding:2px 8px;border-radius:12px;background:#cbd5e0;color:#4a5568}
+        .status-badge.active{background:#48bb78;color:#fff}
+        .status-badge.waiting{background:#ed8936;color:#fff}
+        .status-badge.error{background:#f56565;color:#fff}
+        textarea{flex:1;width:100%;padding:12px;border:none;border-radius:12px;background:#e0e5ec;box-shadow:inset 4px 4px 8px #a3b1c6,inset -4px -4px 8px #ffffff;resize:none;font-size:12px;line-height:1.5;font-family:Consolas,monospace;outline:none;color:#4a5568}
+        #logPanel{font-size:11px;color:#718096;line-height:1.6;overflow-y:auto;max-height:120px;padding:8px;background:rgba(255,255,255,0.3);border-radius:8px}
+        .log-entry{margin:2px 0;padding:2px 0;border-bottom:1px solid rgba(160,174,192,0.2)}
+        .log-time{color:#a0aec0;font-size:10px;margin-right:8px}
+        .log-info{color:#4299e1}
+        .log-success{color:#48bb78}
+        .log-error{color:#f56565}
+        .log-warn{color:#ed8936}
+        iframe{flex:1;width:100%;border:none;border-radius:12px;background:#fff;box-shadow:inset 4px 4px 8px #a3b1c6,inset -4px -4px 8px #ffffff}
+        .tip{margin-top:4px;font-size:11px;color:#718096;text-align:center}
+        .loading{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:20px}
+        .loading-spinner{width:50px;height:50px;border:4px solid #f3f3f3;border-top:4px solid #667eea;border-radius:50%;animation:spin 1s linear infinite}
+        @keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+        .loading-text{color:#fff;font-size:14px;text-align:center}
+        .loading-sub{color:#cbd5e0;font-size:12px;margin-top:8px}
+        .settings-panel{background:#e0e5ec;padding:12px;border-radius:12px;box-shadow:inset 4px 4px 8px #a3b1c6,inset -4px -4px 8px #ffffff;margin-bottom:12px;display:none}
+        .settings-panel.active{display:block}
+        .setting-row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px;color:#4a5568}
+        .setting-row input[type="number"]{width:80px;padding:4px 8px;border:none;border-radius:6px;background:#e0e5ec;box-shadow:inset 2px 2px 4px #a3b1c6,inset -2px -2px 4px #ffffff;font-size:12px}
+        .setting-row input[type="checkbox"]{width:16px;height:16px;cursor:pointer}
+        .progress-bar{width:100%;height:4px;background:#cbd5e0;border-radius:2px;margin-top:8px;overflow:hidden;display:none}
+        .progress-bar.active{display:block}
+        .progress-fill{height:100%;background:linear-gradient(90deg,#667eea,#764ba2);width:0%;transition:width 0.3s}
+        .extracted-content{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:90%;max-width:800px;height:80%;background:#e0e5ec;border-radius:16px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);z-index:1000;display:none;flex-direction:column;padding:20px}
+        .extracted-content.active{display:flex}
+        .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+        .modal-title{font-size:16px;font-weight:bold;color:#4a5568}
+        .modal-close{background:none;border:none;font-size:24px;color:#718096;cursor:pointer;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+        .modal-close:hover{background:rgba(0,0,0,0.1)}
+        .modal-body{flex:1;overflow:auto;background:#fff;border-radius:8px;padding:16px;font-family:Consolas,monospace;font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all}
+        .overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:999;display:none}
+        .overlay.active{display:block}
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title">🔐 HTML动态解密工具（增强版）</h1>
+        <div class="btn-group">
+            <button id="settingsBtn">⚙️ 设置</button>
+            <button id="importBtn">📁 导入</button>
+            <button id="decryptBtn" class="primary">▶ 智能解密</button>
+            <button id="forceExtractBtn" class="warning">⚡ 强制提取</button>
+            <button id="exportBtn">💾 导出</button>
+        </div>
+    </div>
+
+    <div class="settings-panel" id="settingsPanel">
+        <div class="setting-row">
+            <label>等待解密延迟(ms):</label>
+            <input type="number" id="waitDelay" value="1000" min="0" max="10000" step="100">
+        </div>
+        <div class="setting-row">
+            <label>最大等待时间(ms):</label>
+            <input type="number" id="maxWaitTime" value="5000" min="1000" max="30000" step="500">
+        </div>
+        <div class="setting-row">
+            <label>自动检测环境:</label>
+            <input type="checkbox" id="autoSpoofEnv" checked>
+        </div>
+        <div class="setting-row">
+            <label>Hook document.write:</label>
+            <input type="checkbox" id="hookDocWrite" checked>
+        </div>
+        <div class="setting-row">
+            <label>深度扫描模式:</label>
+            <input type="checkbox" id="deepScan" checked>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="input-area">
+            <label>
+                原始加密HTML
+                <span class="status-badge" id="inputStatus">就绪</span>
+            </label>
+            <textarea id="htmlTextarea" placeholder="请粘贴加密HTML内容，或点击导入文件..."></textarea>
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p class="tip">提示：支持阿越云等常见加密，自动绕过环境检测</p>
+        </div>
+        
+        <div class="preview-area">
+            <label>
+                实时预览（自动注入反检测脚本）
+                <span class="status-badge" id="previewStatus">等待</span>
+            </label>
+            <iframe id="previewIframe" sandbox="allow-scripts allow-same-origin allow-modals"></iframe>
+        </div>
+
+        <div class="log-area">
+            <label>解密日志</label>
+            <div id="logPanel"></div>
+        </div>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">正在执行动态解密...</div>
+        <div class="loading-sub" id="loadingSub">等待目标脚本执行</div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="extracted-content" id="extractedModal">
+        <div class="modal-header">
+            <span class="modal-title">🎯 提取的解密内容</span>
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+    </div>
+
+    <script>
+        // 日志系统
+        const Logger = {
+            panel: document.getElementById('logPanel'),
+            log(msg, type = 'info') {
+                const time = new Date().toLocaleTimeString();
+                const colors = {info: 'log-info', success: 'log-success', error: 'log-error', warn: 'log-warn'};
+                const entry = document.createElement('div');
+                entry.className = 'log-entry';
+                entry.innerHTML = `<span class="log-time">[${time}]</span><span class="${colors[type]}">${msg}</span>`;
+                this.panel.appendChild(entry);
+                this.panel.scrollTop = this.panel.scrollHeight;
+            },
+            clear() { this.panel.innerHTML = ''; }
+        };
+
+        // 核心解密引擎
+        const DecryptEngine = {
+            // 生成反检测脚本
+            generateAntiDetectScript() {
+                return `
+                    <script>
+                    (function(){
+                        // 伪造正常浏览器环境
+                        Object.defineProperty(navigator, 'userAgent', {
+                            get: function() { return 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'; }
+                        });
+                        Object.defineProperty(navigator, 'webdriver', { get: function() { return false; } });
+                        Object.defineProperty(window, 'innerWidth', { get: function() { return 1920; } });
+                        Object.defineProperty(window, 'innerHeight', { get: function() { return 1080; } });
+                        
+                        // 拦截并记录document.write
+                        const originalWrite = document.write;
+                        const writes = [];
+                        document.write = function(...args) {
+                            writes.push(args.join(''));
+                            window.parent.postMessage({type: 'docWrite', content: args.join('')}, '*');
+                            return originalWrite.apply(this, args);
+                        };
+                        window.__capturedWrites = writes;
+                        
+                        // Hook setTimeout以加速延迟
+                        const originalSetTimeout = window.setTimeout;
+                        window.setTimeout = function(fn, delay, ...args) {
+                            if(delay > 500) {
+                                window.parent.postMessage({type: 'timeoutHook', originalDelay: delay, newDelay: 100}, '*');
+                                delay = Math.min(delay, 100); // 加速长延迟
+                            }
+                            return originalSetTimeout.call(this, fn, delay, ...args);
+                        };
+                        
+                        // 暴露解密数据捕获器
+                        window.__captureDecryptedData = function(data) {
+                            window.parent.postMessage({type: 'decrypted', content: data}, '*');
+                        };
+                    })();
+                    <\/script>
+                `;
+            },
+
+            // 提取加密参数（针对阿越云等）
+            extractCryptoParams(html) {
+                const params = {};
+                
+                // 匹配密钥数组
+                const keyMatch = html.match(/var\s+k_p\s*=\s*(\[[^\]]+\])/);
+                if(keyMatch) {
+                    try {
+                        params.keyParts = eval(keyMatch[1]);
+                        Logger.log(`发现密钥分片: ${params.keyParts.length} 段`, 'success');
+                    } catch(e) {}
+                }
+                
+                // 匹配IV数组
+                const ivMatch = html.match(/var\s+i_p\s*=\s*(\[[^\]]+\])/);
+                if(ivMatch) {
+                    try {
+                        params.ivParts = eval(ivMatch[1]);
+                        Logger.log(`发现IV分片: ${params.ivParts.length} 段`, 'success');
+                    } catch(e) {}
+                }
+                
+                // 匹配加密数据
+                const dataMatch = html.match(/var\s+enc_data\s*=\s*["']([^"']+)["']/);
+                if(dataMatch) {
+                    params.encData = dataMatch[1];
+                    Logger.log(`发现加密数据: ${params.encData.substring(0,50)}...`, 'success');
+                }
+                
+                // 检测CryptoJS库
+                if(html.includes('vQOQqpaE') || html.includes('CryptoJS') || html.includes('AES')) {
+                    params.cryptoType = 'AES-CBC';
+                    Logger.log('检测到 AES-CBC 加密模式', 'info');
+                }
+                
+                return params;
+            },
+
+            // 手动解密（当动态捕捉失败时）
+            manualDecrypt(params) {
+                if(!params.keyParts || !params.ivParts || !params.encData) {
+                    throw new Error('缺少必要的加密参数');
+                }
+                
+                // 重建密钥和IV
+                const key = atob(params.keyParts.join(''));
+                const iv = atob(params.ivParts.join(''));
+                
+                Logger.log(`重建密钥: ${key.length} 字节`, 'info');
+                Logger.log(`重建IV: ${iv.length} 字节`, 'info');
+                
+                // 这里应该调用CryptoJS，但由于沙箱限制，我们返回重建的参数
+                return {
+                    key: params.keyParts.join(''),
+                    iv: params.ivParts.join(''),
+                    data: params.encData,
+                    reconstructed: true
+                };
+            }
+        };
+
+        // 主控制类
+        class HTMLDecryptor {
+            constructor() {
+                this.iframe = document.getElementById('previewIframe');
+                this.textarea = document.getElementById('htmlTextarea');
+                this.capturedData = [];
+                this.decryptionAttempts = 0;
+                this.setupMessageListener();
+            }
+
+            setupMessageListener() {
+                window.addEventListener('message', (e) => {
+                    if(e.data.type === 'docWrite') {
+                        Logger.log(`捕获 document.write: ${e.data.content.substring(0,100)}...`, 'success');
+                        this.capturedData.push(e.data.content);
+                        this.updateTextarea(e.data.content);
+                    } else if(e.data.type === 'timeoutHook') {
+                        Logger.log(`加速延迟: ${e.data.originalDelay}ms → ${e.data.newDelay}ms`, 'warn');
+                    } else if(e.data.type === 'decrypted') {
+                        Logger.log('收到解密数据信号', 'success');
+                        this.handleDecryptedData(e.data.content);
+                    }
+                });
+            }
+
+            updateTextarea(content) {
+                if(content && content.trim()) {
+                    this.textarea.value = content;
+                    document.getElementById('inputStatus').textContent = '已捕获';
+                    document.getElementById('inputStatus').className = 'status-badge active';
+                }
+            }
+
+            handleDecryptedData(data) {
+                this.capturedData.push(data);
+                this.updateTextarea(data);
+            }
+
+            async decrypt() {
+                const html = this.textarea.value.trim();
+                if(!html) {
+                    alert('请输入或导入加密HTML内容！');
+                    return;
+                }
+
+                Logger.clear();
+                Logger.log('开始解密流程...', 'info');
+                
+                this.capturedData = [];
+                this.decryptionAttempts++;
+                
+                const loading = document.getElementById('loading');
+                const loadingSub = document.getElementById('loadingSub');
+                const progressBar = document.getElementById('progressBar');
+                const progressFill = document.getElementById('progressFill');
+                
+                loading.style.display = 'flex';
+                progressBar.classList.add('active');
+                
+                try {
+                    // 阶段1: 分析加密类型
+                    loadingSub.textContent = '分析加密类型...';
+                    progressFill.style.width = '20%';
+                    
+                    const cryptoParams = DecryptEngine.extractCryptoParams(html);
+                    await this.sleep(300);
+                    
+                    // 阶段2: 准备沙箱环境
+                    loadingSub.textContent = '注入反检测脚本...';
+                    progressFill.style.width = '40%';
+                    
+                    const antiDetectScript = document.getElementById('autoSpoofEnv').checked ? 
+                        DecryptEngine.generateAntiDetectScript() : '';
+                    
+                    const hookScript = document.getElementById('hookDocWrite').checked ? 
+                        `<script>
+                        (function(){
+                            const origWrite = document.write;
+                            document.write = function(...args){
+                                const content = args.join('');
+                                window.parent.postMessage({type:'docWrite',content:content},'*');
+                                return origWrite.apply(this,args);
+                            };
+                        })();
+                        <\/script>` : '';
+                    
+                    await this.sleep(200);
+                    
+                    // 阶段3: 渲染到iframe
+                    loadingSub.textContent = '执行目标脚本...';
+                    progressFill.style.width = '60%';
+                    
+                    const waitDelay = parseInt(document.getElementById('waitDelay').value) || 1000;
+                    const maxWait = parseInt(document.getElementById('maxWaitTime').value) || 5000;
+                    
+                    // 清理iframe
+                    const iframeDoc = this.iframe.contentDocument;
+                    iframeDoc.open();
+                    iframeDoc.write(antiDetectScript + hookScript + html);
+                    iframeDoc.close();
+                    
+                    document.getElementById('previewStatus').textContent = '执行中';
+                    document.getElementById('previewStatus').className = 'status-badge waiting';
+                    
+                    // 阶段4: 等待解密执行
+                    loadingSub.textContent = `等待解密执行 (${waitDelay}ms)...`;
+                    progressFill.style.width = '80%';
+                    
+                    await this.sleep(waitDelay);
+                    
+                    // 检查是否捕获到数据
+                    if(this.capturedData.length === 0) {
+                        Logger.log('动态捕捉未获取数据，尝试深度提取...', 'warn');
+                        await this.deepExtract(iframeDoc);
+                    }
+                    
+                    // 阶段5: 最终处理
+                    progressFill.style.width = '100%';
+                    loadingSub.textContent = '完成';
+                    
+                    if(this.capturedData.length > 0) {
+                        const finalContent = this.capturedData[this.capturedData.length - 1];
+                        this.showResult(finalContent);
+                        Logger.log(`解密成功！共捕获 ${this.capturedData.length} 次写入`, 'success');
+                    } else if(cryptoParams.keyParts) {
+                        // 尝试手动解密
+                        Logger.log('尝试手动重建密钥...', 'warn');
+                        const manualResult = DecryptEngine.manualDecrypt(cryptoParams);
+                        this.showModal(`手动提取参数：<br><br>密钥: ${manualResult.key}<br>IV: ${manualResult.iv}<br>数据长度: ${manualResult.data.length}<br><br>请使用CryptoJS手动解密：CryptoJS.AES.decrypt(...)`);
+                    } else {
+                        throw new Error('未能提取解密内容，可能需要调整等待时间');
+                    }
+                    
+                } catch(error) {
+                    Logger.log(`解密失败: ${error.message}`, 'error');
+                    alert('解密失败：' + error.message);
+                } finally {
+                    loading.style.display = 'none';
+                    progressBar.classList.remove('active');
+                    progressFill.style.width = '0%';
+                    document.getElementById('previewStatus').textContent = '就绪';
+                }
+            }
+
+            async deepExtract(doc) {
+                // 尝试多种方式提取内容
+                const strategies = [
+                    () => doc.documentElement.outerHTML,
+                    () => doc.body ? doc.body.innerHTML : null,
+                    () => {
+                        const scripts = doc.querySelectorAll('script');
+                        for(let script of scripts) {
+                            if(script.textContent.includes('decrypt')) {
+                                return script.textContent;
+                            }
+                        }
+                        return null;
+                    },
+                    () => {
+                        // 查找可能包含解密内容的div
+                        const divs = doc.querySelectorAll('div');
+                        for(let div of divs) {
+                            if(div.innerHTML.length > 100 && !div.innerHTML.includes('<script')) {
+                                return div.innerHTML;
+                            }
+                        }
+                        return null;
+                    }
+                ];
+
+                for(let i = 0; i < strategies.length; i++) {
+                    try {
+                        const result = strategies[i]();
+                        if(result && result.length > 50 && !result.includes('你破解你妈呢')) {
+                            Logger.log(`深度提取策略${i+1}成功`, 'success');
+                            this.capturedData.push(result);
+                            return;
+                        }
+                    } catch(e) {
+                        Logger.log(`深度提取策略${i+1}失败`, 'warn');
+                    }
+                }
+            }
+
+            async forceExtract() {
+                // 强制提取：直接分析脚本并尝试重建
+                const html = this.textarea.value;
+                Logger.clear();
+                Logger.log('执行强制提取模式...', 'warn');
+                
+                const params = DecryptEngine.extractCryptoParams(html);
+                if(params.keyParts && params.ivParts) {
+                    const reconstructed = {
+                        type: 'AES-CBC',
+                        keyBase64: params.keyParts.join(''),
+                        ivBase64: params.ivParts.join(''),
+                        encryptedData: params.encData,
+                        timestamp: new Date().toISOString()
+                    };
+                    
+                    const display = JSON.stringify(reconstructed, null, 2);
+                    this.showModal(`<h3>🔑 提取的加密参数</h3><pre style="background:#f7fafc;padding:10px;border-radius:8px;overflow:auto;">${display}</pre><p style="margin-top:10px">您可以使用以下代码手动解密：</p><pre style="background:#1a202c;color:#68d391;padding:10px;border-radius:8px;overflow:auto;">var key = CryptoJS.enc.Base64.parse('${params.keyParts.join('')}');
+var iv = CryptoJS.enc.Base64.parse('${params.ivParts.join('')}');
+var decrypted = CryptoJS.AES.decrypt(
+    {ciphertext: CryptoJS.enc.Base64.parse('${params.encData}')},
+    key,
+    {iv: iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7}
+);
+console.log(decrypted.toString(CryptoJS.enc.Utf8));</pre>`);
+                } else {
+                    Logger.log('未能提取到加密参数', 'error');
+                }
+            }
+
+            showResult(content) {
+                this.textarea.value = content;
+                document.getElementById('inputStatus').textContent = '已解密';
+                document.getElementById('inputStatus').className = 'status-badge active';
+                
+                // 如果内容很大，显示在模态框
+                if(content.length > 1000) {
+                    this.showModal(content);
+                }
+            }
+
+            showModal(content) {
+                document.getElementById('modalBody').innerHTML = content;
+                document.getElementById('overlay').classList.add('active');
+                document.getElementById('extractedModal').classList.add('active');
+            }
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+
+        // 初始化
+        const decryptor = new HTMLDecryptor();
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = '.html,.htm,.txt';
+        fileInput.style.display = 'none';
+        document.body.appendChild(fileInput);
+
+        // 事件绑定
+        document.getElementById('importBtn').addEventListener('click', () => fileInput.click());
+        
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                document.getElementById('htmlTextarea').value = event.target.result;
+                Logger.log(`已导入文件: ${file.name} (${event.target.result.length} 字符)`, 'success');
+            };
+            reader.readAsText(file, 'UTF-8');
+        });
+
+        document.getElementById('decryptBtn').addEventListener('click', () => decryptor.decrypt());
+        
+        document.getElementById('forceExtractBtn').addEventListener('click', () => decryptor.forceExtract());
+        
+        document.getElementById('settingsBtn').addEventListener('click', () => {
+            document.getElementById('settingsPanel').classList.toggle('active');
+        });
+
+        document.getElementById('exportBtn').addEventListener('click', () => {
+            const content = document.getElementById('htmlTextarea').value.trim();
+            if(!content) {
+                alert('无内容可导出！');
+                return;
+            }
+            const blob = new Blob([content], {type: 'text/html;charset=utf-8'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '解密结果_' + Date.now() + '.html';
+            a.click();
+            URL.revokeObjectURL(url);
+            Logger.log('已导出文件', 'success');
+        });
+
+        function closeModal() {
+            document.getElementById('overlay').classList.remove('active');
+            document.getElementById('extractedModal').classList.remove('active');
+        }
+
+        document.getElementById('overlay').addEventListener('click', closeModal);
+
+        // 初始化提示
+        Logger.log('工具已就绪，请粘贴加密HTML内容', 'info');
+        Logger.log('支持自动绕过环境检测和加速延迟执行', 'info');
+    </script>
+</body>
+</html>

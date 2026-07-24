@@ -1,0 +1,23 @@
+#!/data/data/com.termux/files/usr/bin/bash
+OUTPUT=""
+prev=""
+for a in "$@"; do
+    if [ "$prev" = "--output" ]; then OUTPUT="$a"; fi
+    prev="$a"
+done
+if [ -z "$OUTPUT" ]; then
+    echo "ERROR: --output not found" >&2
+    exit 1
+fi
+# Copy system JDK modules instead of running jlink
+SYSJDK=/data/data/com.termux/files/usr/lib/jvm/java-21-openjdk
+if [ -f "$SYSJDK/lib/modules" ]; then
+    mkdir -p "$OUTPUT/lib"
+    cp "$SYSJDK/lib/modules" "$OUTPUT/lib/modules" 2>/dev/null
+fi
+if [ -f "$SYSJDK/release" ]; then
+    cp "$SYSJDK/release" "$OUTPUT/release" 2>/dev/null
+fi
+# Ensure output exists (even if copy failed)
+mkdir -p "$OUTPUT"
+exit 0

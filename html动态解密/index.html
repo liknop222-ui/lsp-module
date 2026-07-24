@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML 动态解密工具（专用版）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            background-color: #f5f5f5;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+        .title {
+            font-size: 22px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .btn-group {
+            display: flex;
+            gap: 12px;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            background-color: #2563eb;
+            color: white;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 14px;
+        }
+        button:hover {
+            background-color: #1d4ed8;
+        }
+        button:disabled {
+            background-color: #94a3b8;
+            cursor: not-allowed;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            height: calc(100vh - 140px);
+        }
+        .input-area, .preview-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        label {
+            font-size: 14px;
+            color: #475569;
+            font-weight: 500;
+        }
+        textarea {
+            flex: 1;
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            resize: none;
+            font-size: 14px;
+            line-height: 1.5;
+            font-family: Consolas, monospace;
+        }
+        iframe {
+            flex: 1;
+            width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background-color: white;
+            /* 关键：关闭iframe的沙箱限制，避免环境检测 */
+            sandbox: allow-scripts allow-same-origin;
+        }
+        .tip {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #64748b;
+        }
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            color: white;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title">HTML 动态解密工具（专用版）</h1>
+        <div class="btn-group">
+            <button id="importBtn">导入加密HTML</button>
+            <button id="decryptBtn">开始解密</button>
+            <button id="exportBtn">导出解密结果</button>
+        </div>
+    </div>
+    <div class="container">
+        <div class="input-area">
+            <label>原始加密HTML / 解密后HTML</label>
+            <textarea id="htmlTextarea" placeholder="请粘贴加密HTML内容，或点击导入文件..."></textarea>
+            <p class="tip">提示：解密后的内容会自动填充到当前文本框</p>
+        </div>
+        <div class="preview-area">
+            <label>HTML 预览（自动执行解密脚本）</label>
+            <iframe id="previewIframe"></iframe>
+        </div>
+    </div>
+    <div class="loading" id="loading">正在解密，请稍候...</div>
+
+    <script>
+        const htmlTextarea = document.getElementById('htmlTextarea');
+        const previewIframe = document.getElementById('previewIframe');
+        const importBtn = document.getElementById('importBtn');
+        const decryptBtn = document.getElementById('decryptBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const loading = document.getElementById('loading');
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = '.html,text/html';
+        fileInput.style.display = 'none';
+        document.body.appendChild(fileInput);
+
+        // 导入HTML文件
+        importBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                htmlTextarea.value = event.target.result;
+                renderHtmlToIframe(event.target.result);
+            };
+            reader.readAsText(file, 'UTF-8');
+        });
+
+        // 渲染HTML到iframe（关键：绕过 self != top 检测）
+        function renderHtmlToIframe(html) {
+            const iframeDoc = previewIframe.contentDocument;
+            iframeDoc.open();
+            // 注入前置脚本，让 self === top 绕过检测
+            const hackScript = `<script>
+                window.self = window.top;
+                window.frameElement = null;
+            <\/script>`;
+            iframeDoc.write(hackScript + html);
+            iframeDoc.close();
+        }
+
+        // 核心解密逻辑：等待脚本异步执行完成
+        decryptBtn.addEventListener('click', async () => {
+            const rawHtml = htmlTextarea.value.trim();
+            if (!rawHtml) {
+                alert('请输入或导入加密HTML内容！');
+                return;
+            }
+
+            loading.style.display = 'flex';
+            decryptBtn.disabled = true;
+            try {
+                // 渲染并执行加密脚本
+                renderHtmlToIframe(rawHtml);
+                // 等待足够时间：原脚本setTimeout(50ms) + 额外缓冲
+                await new Promise(resolve => setTimeout(resolve, 200));
+                
+                // 抓取解密后的完整DOM
+                const iframeDoc = previewIframe.contentDocument;
+                const fullHtml = iframeDoc.documentElement.outerHTML;
+                htmlTextarea.value = fullHtml;
+                alert('解密成功！结果已填充到文本框');
+            } catch (error) {
+                alert(`解密失败：${error.message}`);
+            } finally {
+                loading.style.display = 'none';
+                decryptBtn.disabled = false;
+            }
+        });
+
+        // 导出解密后的HTML
+        exportBtn.addEventListener('click', () => {
+            const content = htmlTextarea.value.trim();
+            if (!content) {
+                alert('无内容可导出！');
+                return;
+            }
+            const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `解密结果_${Date.now()}.html`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // 初始填充示例（可选）
+        window.onload = () => {
+            htmlTextarea.placeholder = "将你提供的加密HTML粘贴到这里，点击【开始解密】即可";
+        };
+    </script>
+</body>
+</html>

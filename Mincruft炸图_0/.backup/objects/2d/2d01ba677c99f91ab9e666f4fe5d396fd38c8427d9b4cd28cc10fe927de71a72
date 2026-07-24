@@ -1,0 +1,426 @@
+import * as THREE from 'three';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+// ========== 网络配置 ==========
+const API = '/api/';
+let authToken = localStorage.getItem('token') || '';
+let myUser = null;
+let currentRoom = null;
+let onlinePlayers = {};
+let lastChatId = 0;
+let remoteWorldUpdates = [];
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.opacity = 1;
+  setTimeout(() => t.style.opacity = 0, 2000);
+}
+
+async function apiCall(route, body = null, method = null) {
+  const opts = { headers: { 'Content-Type': 'application/json' } };
+  if (authToken) opts.headers['Authorization'] = 'Bearer ' + authToken;
+  if (body) { opts.method = method || 'POST'; opts.body = JSON.stringify(body); }
+  else if (method) opts.method = method;
+  else opts.method = 'GET';
+  const res = await fetch(API + route, opts);
+  const json = await res.json();
+  if (!json.success && json.error) throw new Error(json.error);
+  return json;
+}
+
+// ========== UI 面板系统 ==========
+const overlay = document.getElementById('overlay');
+function showPanel(html) { overlay.innerHTML = '<div class="panel">' + html + '</div>'; overlay.style.display = 'flex'; }
+function hidePanel() { overlay.style.display = 'none'; overlay.innerHTML = ''; }
+window._tab = 'login';
+
+document.getElementById('menuBtn').addEventListener('click', () => {
+  if (overlay.style.display === 'flex') { hidePanel(); return; }
+  if (!authToken) { showLoginPanel(); return; }
+  showMainMenu();
+});
+
+function showLoginPanel() {
+  showPanel(`<h2>方块联机</h2>
+    <div class="tabs"><button class="${window._tab==='login'?'active':''}" id="tabL">登录</button><button class="${window._tab==='reg'?'active':''}" id="tabR">注册</button></div>
+    ${window._tab==='reg'?'<form id="authForm"><h3>注册新账号</h3><input name="username" placeholder="用户名 (2-16字)"><input name="password" type="password" placeholder="密码 (至少6位)"><button type="submit" class="btn-blue">注册</button></form>':
+    '<form id="authForm"><h3>登录已有账号</h3><input name="username" placeholder="用户名"><input name="password" type="password" placeholder="密码"><button type="submit" class="btn-blue">登录</button></form>'}
+    <button class="btn-orange" id="guestBtn">游客登录</button>`);
+  document.getElementById('tabL').onclick = () => { window._tab = 'login'; showLoginPanel(); };
+  document.getElementById('tabR').onclick = () => { window._tab = 'reg'; showLoginPanel(); };
+  document.getElementById('authForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    try {
+      const route = window._tab === 'reg' ? 'user/register' : 'user/login';
+      const data = await apiCall(route, { username: fd.get('username'), password: fd.get('password') });
+      authToken = data.token || data.user?.token;
+      myUser = data.user || data;
+      if (authToken) localStorage.setItem('token', authToken);
+      showToast('欢迎，' + myUser.username + '！');
+      hidePanel();
+      initGameWorld();
+    } catch (err) { showToast(err.message); }
+  });
+  document.getElementById('guestBtn').onclick = async () => {
+    try { const data = await apiCall('user/guest', {}); authToken = data.token; myUser = data.user; localStorage.setItem('token', authToken); showToast('游客登录成功！'); hidePanel(); initGameWorld(); } catch (err) { showToast(err.message); }
+  };
+}
+
+function showMainMenu() {
+  showPanel(`<h2>方块联机</h2><p style="font-size:14px;color:#4fc3f7;margin-bottom:10px">👤 ${myUser.username} | Lv.${myUser.level}</p>
+    <div class="tabs"><button class="active" id="tabRooms">房间大厅</button><button id="tabCreate">创建房间</button></div>
+    <div id="menuContent"></div>
+    <button class="btn-gray" style="margin-top:8px" id="leaveBtn">离开当前房间</button>
+    <button class="btn-red" style="margin-top:4px" id="logoutBtn">退出登录</button>`);
+  document.getElementById('tabRooms').onclick = () => { loadRoomList(); document.getElementById('tabRooms').classList.add('active'); document.getElementById('tabCreate').classList.remove('active'); };
+  document.getElementById('tabCreate').onclick = () => { showCreateRoom(); document.getElementById('tabCreate').classList.add('active'); document.getElementById('tabRooms').classList.remove('active'); };
+  document.getElementById('logoutBtn').onclick = () => { authToken = ''; myUser = null; localStorage.removeItem('token'); hidePanel(); showToast('已登出'); };
+  document.getElementById('leaveBtn').onclick = async () => {
+    if (currentRoom) { try { await apiCall('room/leave', { room_id: currentRoom.id }); } catch(e) {} currentRoom = null; onlinePlayers = {}; }
+    hidePanel(); showToast('已离开房间');
+  };
+  loadRoomList();
+}
+
+async function loadRoomList() {
+  try {
+    const data = await apiCall('room/list');
+    let html = '<h3>公开房间</h3><div id="roomList">';
+    if (!data.rooms || data.rooms.length === 0) html += '<p style="color:#888">暂无公开房间</p>';
+    else data.rooms.forEach(r => {
+      html += `<div class="room-item" onclick="window._joinByCode('${r.room_code}')"><div><div class="code">${r.room_code}</div><small>${r.room_name} · ${r.game_mode}</small></div><div class="label-pill">${r.current_players}/${r.max_players}人</div></div>`;
+    });
+    html += '</div><div style="margin-top:8px"><input id="codeInput" placeholder="输入6位房间号" maxlength="6" style="text-transform:uppercase;letter-spacing:4px;font-size:18px;text-align:center"><button class="btn-green" id="quickJoinBtn">加入房间</button></div>';
+    document.getElementById('menuContent').innerHTML = html;
+    document.getElementById('quickJoinBtn').onclick = () => joinRoomByCode(document.getElementById('codeInput').value);
+  } catch (err) { document.getElementById('menuContent').innerHTML = '<p style="color:red">加载失败</p>'; }
+}
+
+function showCreateRoom() {
+  document.getElementById('menuContent').innerHTML = `<h3>创建新房间</h3><input id="newRoomName" placeholder="房间名称" value="新房间"><select id="newGameMode" style="width:100%;padding:10px;margin:6px 0;border-radius:8px;border:2px solid #555;background:#1a1a2e;color:#eee;font-size:15px"><option value="creative">创造模式</option><option value="survival">生存模式</option><option value="battle">对战模式</option><option value="race">竞速模式</option><option value="parkour">跑酷模式</option><option value="build">建造模式</option></select><label style="font-size:13px;color:#aaa;display:flex;align-items:center;gap:8px"><input type="checkbox" id="isPublic" checked> 公开房间</label><button class="btn-blue" id="createRoomBtn">创建房间</button>`;
+  document.getElementById('createRoomBtn').onclick = async () => {
+    try {
+      const data = await apiCall('room/create', { room_name: document.getElementById('newRoomName').value, game_mode: document.getElementById('newGameMode').value, is_public: document.getElementById('isPublic').checked ? 1 : 0 });
+      currentRoom = data.room;
+      hidePanel();
+      showToast('房间创建成功！房号：' + currentRoom.room_code);
+      initGameWorld();
+    } catch (err) { showToast(err.message); }
+  };
+}
+
+async function joinRoomByCode(code) {
+  if (!code || code.length !== 6) { showToast('请输入6位房间号'); return; }
+  try {
+    const data = await apiCall('room/join', { room_code: code.toUpperCase() });
+    currentRoom = data.room;
+    hidePanel();
+    showToast('已加入房间：' + currentRoom.room_code);
+    initGameWorld();
+  } catch (err) { showToast(err.message); }
+}
+window._joinByCode = joinRoomByCode;
+
+// ========== 3D 引擎初始化 ==========
+let scene, camera, renderer, composer;
+let player, playerMesh, playerGroup;
+let instancedMeshes, worldData, generatedColumns;
+let tntObjects, debrisList, fallingTrees;
+let spawnX, spawnZ;
+let isFirstPerson = false, curCam, curLook;
+let isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+let gameLoopRunning = false, gameLoopId = null;
+
+const TERRAIN_SEED = Math.random() * 10000;
+const RENDER_RADIUS = 22;
+const TNT_FUSE_TIME = 5.0;
+const EXPLOSION_RADIUS = 4.2;
+const BEDROCK_Y = 0;
+const MAX_INSTANCES = 35000;
+const playerRadius = 0.4;
+const SYNC_INTERVAL = 50;
+
+const blockTypes = ['grass','dirt','stone','wood','leaves','bedrock'];
+
+const loader = new THREE.TextureLoader();
+const textures = { wood:null, leaves:null, dirt:null, stone:null, grass:null, bedrock:null, tnt_side:null, tnt_top:null, tnt_bottom:null };
+const texFiles = { wood:'mt4.jpg', leaves:'sy.jpg', dirt:'nt.jpg', stone:'st.jpg', grass:'cfk.jpg', bedrock:'bedrock.jpg', tnt_side:'tnt_side.jpg', tnt_top:'tnt_top.jpg', tnt_bottom:'tnt_bottom.jpg' };
+let tntTexturesReady = false;
+
+function init3DEngine() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87CEEB);
+  scene.fog = new THREE.Fog(0x87CEEB, RENDER_RADIUS*0.5, RENDER_RADIUS*0.9);
+  
+  camera = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.3, 200);
+  camera.position.set(0, 13, 5);
+  
+  renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.45;
+  document.getElementById('game-container').appendChild(renderer.domElement);
+  renderer.domElement.style.touchAction = 'none';
+  
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.0, 0.3, 0.85));
+  const colorPass = new ShaderPass({
+    uniforms:{ tDiffuse:{value:null}, saturation:{value:1.15}, vibrance:{value:0.25}, contrast:{value:1.1}, brightness:{value:0.02}, temperature:{value:0.95}, tint:{value:1.04} },
+    vertexShader:'varying vec2 vUv; void main() { vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader:'uniform sampler2D tDiffuse; uniform float saturation,vibrance,contrast,brightness,temperature,tint; varying vec2 vUv; vec3 adj(vec3 c){c.r*=temperature;c.b*=tint;float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));c+=(c-vec3(dot(vec3(1.0),c)/3.0))*vibrance*(1.0-(mx-mn));float g=dot(c,vec3(0.299,0.587,0.114));c=mix(vec3(g),c,saturation);return(c-0.5)*contrast+0.5+brightness;} void main(){vec4 col=texture2D(tDiffuse,vUv);col.rgb=adj(col.rgb);gl_FragColor=col;}'
+  });
+  colorPass.renderToScreen = true;
+  composer.addPass(colorPass);
+  
+  scene.add(new THREE.AmbientLight(0x99bbdd, 0.85));
+  scene.add(new THREE.HemisphereLight(0xffeedd, 0x404860, 0.48));
+  const sun = new THREE.DirectionalLight(0xfff5e6, 0.75);
+  sun.position.set(80,42,35); sun.castShadow=sun.receiveShadow=true;
+  sun.shadow.mapSize.width=4096; sun.shadow.mapSize.height=4096;
+  sun.shadow.camera.near=1; sun.shadow.camera.far=500;
+  sun.shadow.camera.left=-200; sun.shadow.camera.right=200;
+  sun.shadow.camera.top=200; sun.shadow.camera.bottom=-100;
+  scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xc4d8f0, 0.4); fill.position.set(-35,28,-25); scene.add(fill);
+  scene.add(new THREE.PointLight(0x88aaff,0.3).position.set(0,20,-15));
+  
+  const skyGeom = new THREE.SphereGeometry(150,32,32);
+  const skyMat = new THREE.ShaderMaterial({
+    uniforms:{ topColor:{value:new THREE.Color(0x3388ff)}, bottomColor:{value:new THREE.Color(0x99ccee)}, offset:{value:50}, exponent:{value:0.5} },
+    vertexShader:'varying vec3 vW; void main(){vec4 w=modelMatrix*vec4(position,1.0);vW=w.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader:'uniform vec3 topColor,bottomColor; uniform float offset,exponent; varying vec3 vW; void main(){float h=normalize(vW+offset).y;gl_FragColor=vec4(mix(bottomColor,topColor,max(pow(max(h,0.0),exponent),0.0)),1.0);}',
+    side:THREE.BackSide, depthWrite:false
+  });
+  scene.add(new THREE.Mesh(skyGeom, skyMat));
+}
+
+// ========== 地形系统 ==========
+function terrainNoise(x,z) {
+  const s = TERRAIN_SEED;
+  return Math.sin(x*0.01+z*0.012+s*0.1)*12+Math.cos(x*0.04-z*0.05+s*0.3)*7+Math.sin(x*0.08+z*0.07+s*0.5)*3.5+Math.cos(x*0.15+s*0.7)*Math.sin(z*0.15+s*0.9)*1.8;
+}
+function getTerrainHeight(x,z) { return Math.max(1, Math.floor(terrainNoise(x,z)+5)); }
+function hash(x,z) { let h=x*374761393+z*668265263; h=(h^(h>>13))*1274126177; return (h^(h>>16))/2147483648; }
+function getBlockKey(x,y,z) { return Math.floor(x)+','+Math.floor(y)+','+Math.floor(z); }
+function shouldHaveTree(x,z) { if (Math.abs(x-spawnX)<6&&Math.abs(z-spawnZ)<6) return false; return getTerrainHeight(x,z)>5 && hash(x,z)<0.05; }
+
+function generateColumn(x,z) {
+  const key = x+','+z; if (generatedColumns.has(key)) return; generatedColumns.add(key);
+  const h = getTerrainHeight(x,z);
+  for (let y=BEDROCK_Y; y<=h; y++) {
+    worldData.set(getBlockKey(x,y,z), y===BEDROCK_Y?'bedrock':(y===h?'grass':(y>=h-3?'dirt':'stone')));
+  }
+  if (shouldHaveTree(x,z)) {
+    const ty=h+1;
+    for (let i=0;i<4;i++) worldData.set(getBlockKey(x,ty+i,z),'wood');
+    const ls=ty+3;
+    for (let dy=0;dy<3;dy++) { const r=dy<2?2:1; for (let dx=-r;dx<=r;dx++) for (let dz=-r;dz<=r;dz++) {
+      if (dx===0&&dz===0&&dy<2) continue;
+      if (Math.abs(dx)===2&&Math.abs(dz)===2&&hash(x+dx,z+dz)>0.4) continue;
+      const k = getBlockKey(x+dx,ls+dy,z+dz); if (!worldData.has(k)) worldData.set(k,'leaves');
+    }}
+  }
+}
+
+function findSpawnPoint() {
+  let best=null, bestScore=-Infinity;
+  for (let x=-20;x<=20;x++) for (let z=-20;z<=20;z++) {
+    const h = getTerrainHeight(x,z); if (h<8) continue;
+    const v = Math.abs(getTerrainHeight(x+1,z)-h)+Math.abs(getTerrainHeight(x-1,z)-h)+Math.abs(getTerrainHeight(x,z+1)-h)+Math.abs(getTerrainHeight(x,z-1)-h);
+    if (v<2) continue;
+    const score=h*2+v; if (score>bestScore){bestScore=score;best={x,z,h};}
+  }
+  return best||{x:0,z:0,h:getTerrainHeight(0,0)};
+}
+
+function getBlock(x,y,z) {
+  if (!generatedColumns.has(Math.floor(x)+','+Math.floor(z))) generateColumn(Math.floor(x),Math.floor(z));
+  return worldData.get(getBlockKey(x,y,z))||null;
+}
+
+function isBlockExposed(x,y,z) {
+  return !worldData.has(getBlockKey(x+1,y,z))||!worldData.has(getBlockKey(x-1,y,z))||!worldData.has(getBlockKey(x,y+1,z))||!worldData.has(getBlockKey(x,y-1,z))||!worldData.has(getBlockKey(x,y,z+1))||!worldData.has(getBlockKey(x,y,z-1));
+}
+
+function updateVisibleBlocks() {
+  const px=player.position.x, py=player.position.y, pz=player.position.z;
+  const mx=Math.floor(px)-RENDER_RADIUS, Mx=Math.floor(px)+RENDER_RADIUS;
+  const my=Math.max(0,Math.floor(py)-RENDER_RADIUS), My=Math.floor(py)+RENDER_RADIUS;
+  const mz=Math.floor(pz)-RENDER_RADIUS, Mz=Math.floor(pz)+RENDER_RADIUS;
+  for (let x=mx;x<=Mx;x++) for (let z=mz;z<=Mz;z++) generateColumn(x,z);
+  const lists={}; blockTypes.forEach(t=>lists[t]=[]);
+  for (let x=mx;x<=Mx;x++) for (let y=my;y<=My;y++) for (let z=mz;z<=Mz;z++) {
+    const k=getBlockKey(x,y,z);
+    if (worldData.has(k)&&isBlockExposed(x,y,z)) lists[worldData.get(k)].push({x:x+0.5,y:y+0.5,z:z+0.5});
+  }
+  const dummy=new THREE.Object3D();
+  blockTypes.forEach(type=>{
+    const list=lists[type], im=instancedMeshes[type];
+    const cnt=Math.min(list.length,MAX_INSTANCES);
+    for (let i=0;i<cnt;i++){dummy.position.set(list[i].x,list[i].y,list[i].z);dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);}
+    im.count=cnt; im.instanceMatrix.needsUpdate=true; im.visible=cnt>0;
+  });
+  document.getElementById('blockCount').textContent='方块:'+Object.values(lists).reduce((a,b)=>a+b.length,0);
+}
+
+// ========== 碰撞系统 ==========
+function sphereBlock(c,r,bx,by,bz){const cx=Math.max(bx,Math.min(c.x,bx+1)),cy=Math.max(by,Math.min(c.y,by+1)),cz=Math.max(bz,Math.min(c.z,bz+1));return(c.x-cx)**2+(c.y-cy)**2+(c.z-cz)**2<r*r;}
+function resolveAllCollision(pos, radius, ignoreEntity){
+  let p=pos.clone();
+  for(let iter=0;iter<8;iter++){
+    let any=false;
+    const mx=Math.floor(p.x-radius),Mx=Math.floor(p.x+radius),my=Math.floor(p.y-radius),My=Math.floor(p.y+radius),mz=Math.floor(p.z-radius),Mz=Math.floor(p.z+radius);
+    for(let x=mx;x<=Mx;x++)for(let y=my;y<=My;y++)for(let z=mz;z<=Mz;z++){
+      if(!getBlock(x,y,z))continue;
+      const cx=Math.max(x,Math.min(p.x,x+1)),cy=Math.max(y,Math.min(p.y,y+1)),cz=Math.max(z,Math.min(p.z,z+1));
+      const dx=p.x-cx,dy=p.y-cy,dz=p.z-cz,dist=Math.sqrt(dx*dx+dy*dy+dz*dz);
+      if(dist<radius&&dist>0.0001){const o=radius-dist;p.x+=dx/dist*o;p.y+=dy/dist*o;p.z+=dz/dist*o;any=true;}
+      else if(dist<=0.0001){p.y+=radius;any=true;}
+    }
+    for(let d of debrisList){
+      if(d===ignoreEntity||d.removed)continue;
+      const dx=p.x-d.mesh.position.x,dy=p.y-d.mesh.position.y,dz=p.z-d.mesh.position.z;
+      const dist=Math.sqrt(dx*dx+dy*dy+dz*dz),minDist=radius+d.radius;
+      if(dist<minDist&&dist>0.0001){
+        const overlap=minDist-dist;
+        p.x+=dx/dist*overlap;p.y+=dy/dist*overlap;p.z+=dz/dist*overlap;
+        if(d.landed){d.mesh.position.x-=dx/dist*overlap*0.5;d.mesh.position.y-=dy/dist*overlap*0.5;d.mesh.position.z-=dz/dist*overlap*0.5;}
+        any=true;
+      }
+    }
+    if(!any)break;
+  }
+  return p;
+}
+function checkBlockCollision(center,radius){
+  const mx=Math.floor(center.x-radius),Mx=Math.floor(center.x+radius),my=Math.floor(center.y-radius),My=Math.floor(center.y+radius),mz=Math.floor(center.z-radius),Mz=Math.floor(center.z+radius);
+  for(let x=mx;x<=Mx;x++)for(let y=my;y<=My;y++)for(let z=mz;z<=Mz;z++)if(getBlock(x,y,z)&&sphereBlock(center,radius,x,y,z))return true;
+  return false;
+}
+
+// ========== 布娃娃角色系统 ==========
+// 简化版：由长方体身体+四肢组成的角色
+
+const PRESET_SKINS = {
+  steve:  { body:0x3a5f9e, head:0xc69c6d, name:'史蒂夫' },
+  alex:   { body:0x5a8f4a, head:0xd4a574, name:'爱丽丝' },
+  doctor: { body:0xffffff, head:0xd4a574, name:'医生' },
+  police: { body:0x1a237e, head:0xc69c6d, name:'警察' }
+};
+
+let selectedSkin = 'steve';
+
+function createRagdollCharacter(skinName) {
+  const skin = PRESET_SKINS[skinName] || PRESET_SKINS.steve;
+  const group = new THREE.Group();
+  
+  // 身体 (躯干)
+  const bodyGeom = new THREE.BoxGeometry(0.5, 0.7, 0.3);
+  const bodyMat = new THREE.MeshStandardMaterial({ color: skin.body, roughness: 0.4 });
+  const bodyMesh = new THREE.Mesh(bodyGeom, bodyMat);
+  bodyMesh.castShadow = true;
+  bodyMesh.position.y = 0.85;
+  group.add(bodyMesh);
+  
+  // 头部
+  const headGeom = new THREE.BoxGeometry(0.45, 0.45, 0.45);
+  const headMat = new THREE.MeshStandardMaterial({ color: skin.head, roughness: 0.5 });
+  const headMesh = new THREE.Mesh(headGeom, headMat);
+  headMesh.castShadow = true;
+  headMesh.position.y = 1.5;
+  group.add(headMesh);
+  
+  // 眼睛
+  const eyeGeom = new THREE.BoxGeometry(0.06, 0.08, 0.02);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const leftEye = new THREE.Mesh(eyeGeom, eyeMat);
+  leftEye.position.set(-0.1, 1.55, 0.225);
+  group.add(leftEye);
+  const rightEye = new THREE.Mesh(eyeGeom, eyeMat);
+  rightEye.position.set(0.1, 1.55, 0.225);
+  group.add(rightEye);
+  
+  // 左腿
+  const legGeom = new THREE.BoxGeometry(0.2, 0.6, 0.2);
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x2a3a6e, roughness: 0.5 });
+  const leftLeg = new THREE.Mesh(legGeom, legMat);
+  leftLeg.castShadow = true;
+  leftLeg.position.set(-0.12, 0.2, 0);
+  group.add(leftLeg);
+  
+  // 右腿
+  const rightLeg = new THREE.Mesh(legGeom, legMat);
+  rightLeg.castShadow = true;
+  rightLeg.position.set(0.12, 0.2, 0);
+  group.add(rightLeg);
+  
+  // 左臂
+  const armGeom = new THREE.BoxGeometry(0.18, 0.55, 0.18);
+  const armMat = new THREE.MeshStandardMaterial({ color: skin.head, roughness: 0.5 });
+  const leftArm = new THREE.Mesh(armGeom, armMat);
+  leftArm.castShadow = true;
+  leftArm.position.set(-0.38, 1.05, 0);
+  group.add(leftArm);
+  
+  // 右臂
+  const rightArm = new THREE.Mesh(armGeom, armMat);
+  rightArm.castShadow = true;
+  rightArm.position.set(0.38, 1.05, 0);
+  group.add(rightArm);
+  
+  group.userData = { bodyMesh, headMesh, leftLeg, rightLeg, leftArm, rightArm };
+  return group;
+}
+
+function createRemotePlayerMesh(name, skinName, color) {
+  const group = createRagdollCharacter(skinName || 'steve');
+  group.scale.set(1, 1, 1);
+  // 名字标签通过CSS处理
+  return group;
+}
+
+function playerPhysics(dt) {
+  player.velocity.y += -20*dt;
+  const newPos = player.position.clone().add(player.velocity.clone().multiplyScalar(dt));
+  const res = resolveAllCollision(newPos, player.radius, 'player');
+  if(Math.abs(res.y-newPos.y)>0.01&&player.velocity.y<0){player.onGround=true;player.velocity.y=0;}
+  else if(Math.abs(res.y-newPos.y)<0.001&&player.velocity.y<-0.5)player.onGround=false;
+  player.position.copy(res);
+  if(player.position.y<-20){player.position.set(spawnX,getTerrainHeight(spawnX,spawnZ)+3,spawnZ);player.velocity.set(0,0,0);}
+  if(playerGroup)playerGroup.position.copy(player.position);
+}
+
+// ========== 摄像机 ==========
+const camDist=4.2, camH=1.8;
+function initCamera(){
+  curCam=new THREE.Vector3();curLook=new THREE.Vector3();
+  const back=new THREE.Vector3(0,0,1).applyQuaternion(new THREE.Quaternion().setFromEuler(player.euler));
+  curCam.copy(player.position).add(back.multiplyScalar(camDist)).add(new THREE.Vector3(0,camH,0));
+  curLook.copy(player.position).add(new THREE.Vector3(0,0.8,0));
+  camera.position.copy(curCam);camera.lookAt(curLook);
+}
+function updateCam(dt){
+  if(isFirstPerson){
+    const eye=player.position.clone().add(new THREE.Vector3(0,1.3,0));
+    curCam.lerp(eye,0.3);
+    curLook.lerp(eye.clone().add(new THREE.Vector3(0,0,-1).applyQuaternion(new THREE.Quaternion().setFromEuler(player.euler))),0.3);
+  }else{
+    const back=new THREE.Vector3(0,0,1).applyQuaternion(new THREE.Quaternion().setFromEuler(player.euler));
+    let ideal=player.position.clone().add(back.clone().multiplyScalar(camDist)).add(new THREE.Vector3(0,camH,0));
+    if(checkBlockCollision(ideal,0.35))for(let d=camDist;d>=0.8;d-=0.25){
+      const t=player.position.clone().add(back.clone().multiplyScalar(d)).add(new THREE.Vector3(0,camH,0));
+      if(!checkBlockCollision(t,0.35)){ideal.copy(t);break;}
+    }
+    curCam.lerp(ideal,0.07);curLook.lerp(player.position.clone().add(new THREE.Vector3(0,0.8,0)),0.07);
+  }
+  camera.position.copy(curCam);camera.lookAt(curLook);
+}

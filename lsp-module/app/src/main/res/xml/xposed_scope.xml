@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="xposed_scope">
+        <!-- 默认作用域: 所有应用 -->
+        <!-- 在 LSPosed 管理器中手动勾选目标应用 -->
+    </string-array>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LSPosed scope: empty array means global scope (hook all apps) -->
+    <!-- 若要限定作用域，在此添加目标包名 -->
+    <string-array name="xposed_scope" />
+</resources>

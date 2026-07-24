@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 盾牌背景 -->
+    <path
+        android:fillColor="#1A73E8"
+        android:pathData="M54,10 L54,10 C54,10 20,22 20,40 C20,60 28,80 54,95 C80,80 88,60 88,40 C88,22 54,10 54,10 Z" />
+
+    <!-- 盾牌内部浅色区域 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,20 C54,20 30,30 30,42 C30,58 36,74 54,86 C72,74 78,58 78,42 C78,30 54,20 54,20 Z" />
+
+    <!-- 对勾 (checkmark) -->
+    <path
+        android:fillColor="#1A73E8"
+        android:strokeColor="#1A73E8"
+        android:strokeWidth="3"
+        android:pathData="M44,54 L51,61 L64,46"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

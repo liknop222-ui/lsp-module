@@ -1,0 +1,32 @@
+import * as THREE from 'three';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+// ========== 网络配置 ==========
+const API = '/api/';
+let authToken = localStorage.getItem('token') || '';
+let myUser = null;
+let currentRoom = null;
+let onlinePlayers = {};
+let lastChatId = 0;
+let remoteWorldUpdates = [];
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.opacity = 1;
+  setTimeout(() => t.style.opacity = 0, 2000);
+}
+
+async function apiCall(route, body = null, method = null) {
+  const opts = { headers: { 'Content-Type': 'application/json' } };
+  if (authToken) opts.headers['Authorization'] = 'Bearer ' + authToken;
+  if (body) { opts.method = method || 'POST'; opts.body = JSON.stringify(body); }
+  else if (method) opts.method = method;
+  else opts.method = 'GET';
+  const res = await fetch(API + route, opts);
+  const json = await res.json();
+  if (!json.success && json.error) throw new Error(json.error);
+  return json;
+}

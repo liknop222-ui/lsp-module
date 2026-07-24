@@ -1,0 +1,145 @@
+# ============================================
+# 方块联机 · Nginx 站点配置
+# 部署路径: /etc/nginx/sites-available/block-game
+# 启用: ln -s /etc/nginx/sites-available/block-game /etc/nginx/sites-enabled/
+# ============================================
+
+server {
+    listen 80;
+    listen [::]:80;
+    
+    # 域名配置（修改为你的域名或IP）
+    server_name localhost;
+    root /var/www/block-game;
+    index index.html;
+    charset utf-8;
+
+    # 日志
+    access_log /var/log/nginx/block-game-access.log;
+    error_log /var/log/nginx/block-game-error.log;
+
+    # 客户端最大请求体（头像上传等）
+    client_max_body_size 10m;
+
+    # ========== 静态资源 ==========
+    # 图片/纹理缓存7天
+    location ~* \.(png|jpg|jpeg|gif|webp|svg|ico)$ {
+        expires 7d;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+    
+    # JS/CSS缓存1天
+    location ~* \.(js|css)$ {
+        expires 1d;
+        add_header Cache-Control "public";
+        try_files $uri =404;
+    }
+    
+    # 音效缓存7天
+    location ~* \.(mp3|ogg|wav)$ {
+        expires 7d;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # ========== API反向代理 ==========
+    # 所有 /api/ 请求转发给PHP-FPM
+    location /api/ {
+        # 处理OPTIONS预检
+        if ($request_method = 'OPTIONS') {
+            add_header Access-Control-Allow-Origin '*';
+            add_header Access-Control-Allow-Methods 'GET, POST, OPTIONS';
+            add_header Access-Control-Allow-Headers 'Content-Type, Authorization';
+            add_header Content-Length 0;
+            return 204;
+        }
+        
+        # CORS头
+        add_header Access-Control-Allow-Origin '*' always;
+        add_header Access-Control-Allow-Methods 'GET, POST, OPTIONS' always;
+        add_header Access-Control-Allow-Headers 'Content-Type, Authorization' always;
+        
+        # URL重写：/api/sync/push → /api.php?route=sync/push
+        rewrite ^/api/(.*)$ /api.php?route=$1 break;
+        
+        # 转发给PHP-FPM（Unix socket）
+        fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+        # 或使用TCP: fastcgi_pass 127.0.0.1:9000;
+        
+        fastcgi_index api.php;
+        fastcgi_param SCRIPT_FILENAME $document_root/api.php;
+        include fastcgi_params;
+        
+        # 长轮询优化
+        fastcgi_read_timeout 30s;
+        fastcgi_buffering off;
+    }
+
+    # ========== WebDAV 头像上传 ==========
+    # 用户可通过WebDAV上传自定义脸部图片
+    location /uploads/ {
+        alias /var/www/block-game/uploads/;
+        
+        # WebDAV方法
+        dav_methods PUT DELETE MKCOL COPY MOVE;
+        dav_ext_methods PROPFIND OPTIONS;
+        
+        # 允许的方法
+        limit_except GET HEAD OPTIONS PUT DELETE {
+            deny all;
+        }
+        
+        # 仅允许图片
+        if ($request_method = PUT) {
+            set $ext_type '';
+            if ($request_filename ~* \.(png|jpg|jpeg|gif|webp)$) {
+                set $ext_type allowed;
+            }
+            if ($ext_type != allowed) {
+                return 403;
+            }
+        }
+        
+        create_full_put_path on;
+        client_max_body_size 5m;
+        
+        # CORS
+        add_header Access-Control-Allow-Origin '*' always;
+        add_header Access-Control-Allow-Methods 'GET, PUT, DELETE, OPTIONS' always;
+        add_header Access-Control-Allow-Headers 'Content-Type, Authorization' always;
+        
+        # 缓存1小时
+        expires 1h;
+        add_header Cache-Control "public";
+    }
+
+    # ========== 主页 ==========
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # ========== 安全限制 ==========
+    # 禁止访问隐藏文件
+    location ~ /\. {
+        deny all;
+        access_log off;
+        log_not_found off;
+    }
+    
+    # 禁止访问PHP源码
+    location ~ \.php$ {
+        return 404;
+    }
+}
+
+# ========== HTTPS 重定向（可选，配置SSL证书后启用） ==========
+# server {
+#     listen 443 ssl http2;
+#     server_name your-domain.com;
+#     
+#     ssl_certificate     /etc/ssl/certs/your-cert.pem;
+#     ssl_certificate_key /etc/ssl/private/your-key.pem;
+#     
+#     # ... 与上面80端口相同配置 ...
+# }

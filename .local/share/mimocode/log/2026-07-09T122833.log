@@ -1,0 +1,204 @@
+INFO  2026-07-09T12:28:33 +1440ms service=server-proxy version=0.1.0 args=["web"] process_role=main run_id=ccd4daa4-59f3-4d60-8ca8-d7ec73554c65 mimocode
+INFO  2026-07-09T12:28:33 +2ms service=db path=/data/data/com.termux/files/home/.local/share/mimocode/mimocode.db opening database
+INFO  2026-07-09T12:28:33 +36ms service=db count=34 mode=bundled applying migrations
+INFO  2026-07-09T12:28:33 +68ms service=json-migration storage directory does not exist, skipping migration
+INFO  2026-07-09T12:28:33 +45ms service=file init
+INFO  2026-07-09T12:28:33 +30ms service=actor.registry orphan recovery complete
+INFO  2026-07-09T12:28:33 +30ms service=inbox inbox gc-on-init complete
+INFO  2026-07-09T12:28:33 +181ms service=config path=/data/data/com.termux/files/home/.config/mimocode/config.json loading
+INFO  2026-07-09T12:28:33 +11ms service=config path=/data/data/com.termux/files/home/.config/mimocode/mimocode.json loading
+INFO  2026-07-09T12:28:33 +1ms service=config path=/data/data/com.termux/files/home/.config/mimocode/mimocode.jsonc loading
+INFO  2026-07-09T12:28:35 +1489ms service=server method=GET path=/ request
+INFO  2026-07-09T12:28:35 +0ms service=server status=started method=GET path=/ request
+INFO  2026-07-09T12:28:35 +13ms service=server-proxy directory=/data/data/com.termux/files/home creating instance
+INFO  2026-07-09T12:28:35 +4ms service=project directory=/data/data/com.termux/files/home fromDirectory
+INFO  2026-07-09T12:28:35 +19ms service=server-proxy directory=/data/data/com.termux/files/home bootstrapping
+INFO  2026-07-09T12:28:35 +476ms service=plugin name=TP loading internal plugin
+INFO  2026-07-09T12:28:35 +1ms service=plugin name=AP loading internal plugin
+INFO  2026-07-09T12:28:35 +1ms service=plugin name=OP loading internal plugin
+INFO  2026-07-09T12:28:35 +0ms service=plugin name=BP loading internal plugin
+INFO  2026-07-09T12:28:35 +1ms service=plugin name=bP loading internal plugin
+INFO  2026-07-09T12:28:35 +0ms service=plugin name=$c loading internal plugin
+INFO  2026-07-09T12:28:35 +1ms service=plugin name=RU loading internal plugin
+INFO  2026-07-09T12:28:35 +0ms service=plugin name=Kc loading internal plugin
+INFO  2026-07-09T12:28:35 +0ms service=plugin name=Uc loading internal plugin
+INFO  2026-07-09T12:28:35 +1ms service=plugin name=Tc loading internal plugin
+INFO  2026-07-09T12:28:35 +0ms service=plugin name=Pc loading internal plugin
+INFO  2026-07-09T12:28:35 +4ms service=bus type=* subscribing
+INFO  2026-07-09T12:28:35 +7ms service=bus type=command.executed subscribing
+INFO  2026-07-09T12:28:35 +16ms service=bus type=metrics.model_call subscribing
+INFO  2026-07-09T12:28:35 +0ms service=bus type=metrics.tool_call subscribing
+INFO  2026-07-09T12:28:35 +1ms service=bus type=metrics.agent_request subscribing
+INFO  2026-07-09T12:28:35 +23ms service=server status=completed duration=568 method=GET path=/ request
+INFO  2026-07-09T12:28:35 +16ms service=lsp all LSPs are disabled
+INFO  2026-07-09T12:28:35 +2ms service=bus type=session.updated subscribing
+INFO  2026-07-09T12:28:35 +1ms service=bus type=message.updated subscribing
+INFO  2026-07-09T12:28:35 +0ms service=bus type=message.part.updated subscribing
+INFO  2026-07-09T12:28:35 +0ms service=bus type=session.diff subscribing
+INFO  2026-07-09T12:28:35 +0ms service=bus type=session.deleted subscribing
+INFO  2026-07-09T12:28:35 +2ms service=format all formatters are disabled
+INFO  2026-07-09T12:28:35 +0ms service=format init
+INFO  2026-07-09T12:28:35 +9ms service=file.watcher directory=/data/data/com.termux/files/home init
+INFO  2026-07-09T12:28:35 +11ms service=file.watcher directory=/data/data/com.termux/files/home platform=linux backend=inotify watcher backend
+INFO  2026-07-09T12:28:35 +11ms service=bus type=message.part.updated subscribing
+INFO  2026-07-09T12:28:35 +1ms service=bus type=message.part.removed subscribing
+INFO  2026-07-09T12:28:36 +84ms service=history.backfill sessions=0 backfill complete
+INFO  2026-07-09T12:28:36 +0ms service=server method=GET path=/assets/index-DMtnHzWa.js request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/assets/index-DMtnHzWa.js request
+INFO  2026-07-09T12:28:36 +2ms service=server method=GET path=/assets/index-BLV3Dock.css request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/assets/index-BLV3Dock.css request
+INFO  2026-07-09T12:28:36 +42ms service=server status=completed duration=42 method=GET path=/assets/index-BLV3Dock.css request
+INFO  2026-07-09T12:28:36 +5ms service=server status=completed duration=49 method=GET path=/assets/index-DMtnHzWa.js request
+INFO  2026-07-09T12:28:36 +579ms service=server method=GET path=/assets/zh-JTBHLLhw.js request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/assets/zh-JTBHLLhw.js request
+INFO  2026-07-09T12:28:36 +5ms service=server method=GET path=/assets/zh-DqNk452I.js request
+INFO  2026-07-09T12:28:36 +1ms service=server status=started method=GET path=/assets/zh-DqNk452I.js request
+INFO  2026-07-09T12:28:36 +6ms service=server status=completed duration=12 method=GET path=/assets/zh-JTBHLLhw.js request
+INFO  2026-07-09T12:28:36 +6ms service=server status=completed duration=12 method=GET path=/assets/zh-DqNk452I.js request
+INFO  2026-07-09T12:28:36 +3ms service=server method=GET path=/assets/home-BpWZXYwZ.js request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/assets/home-BpWZXYwZ.js request
+INFO  2026-07-09T12:28:36 +23ms service=server method=GET path=/assets/dialog-select-directory-Dv2XdFcg.js request
+INFO  2026-07-09T12:28:36 +1ms service=server status=started method=GET path=/assets/dialog-select-directory-Dv2XdFcg.js request
+INFO  2026-07-09T12:28:36 +1ms service=server method=GET path=/assets/file-icon-BT3KFB2y.js request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/assets/file-icon-BT3KFB2y.js request
+INFO  2026-07-09T12:28:36 +0ms service=server method=GET path=/assets/list-BXTKo4Yj.js request
+INFO  2026-07-09T12:28:36 +1ms service=server status=started method=GET path=/assets/list-BXTKo4Yj.js request
+INFO  2026-07-09T12:28:36 +2ms service=server status=completed duration=28 method=GET path=/assets/home-BpWZXYwZ.js request
+INFO  2026-07-09T12:28:36 +1ms service=server status=completed duration=5 method=GET path=/assets/dialog-select-directory-Dv2XdFcg.js request
+INFO  2026-07-09T12:28:36 +2ms service=server status=completed duration=6 method=GET path=/assets/file-icon-BT3KFB2y.js request
+INFO  2026-07-09T12:28:36 +2ms service=server status=completed duration=7 method=GET path=/assets/list-BXTKo4Yj.js request
+INFO  2026-07-09T12:28:36 +5ms service=server method=GET path=/assets/dialog-select-server-CE2WeZC_.js request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/assets/dialog-select-server-CE2WeZC_.js request
+INFO  2026-07-09T12:28:36 +2ms service=server method=GET path=/assets/server-row-D41alMlD.js request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/assets/server-row-D41alMlD.js request
+INFO  2026-07-09T12:28:36 +30ms service=server status=completed duration=32 method=GET path=/assets/dialog-select-server-CE2WeZC_.js request
+INFO  2026-07-09T12:28:36 +2ms service=server status=completed duration=32 method=GET path=/assets/server-row-D41alMlD.js request
+INFO  2026-07-09T12:28:36 +5ms service=server method=GET path=/assets/index-Ey7Moqtl.js request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/assets/index-Ey7Moqtl.js request
+INFO  2026-07-09T12:28:36 +28ms service=server status=completed duration=28 method=GET path=/assets/index-Ey7Moqtl.js request
+INFO  2026-07-09T12:28:36 +23ms service=server method=GET path=/apple-touch-icon-v3.png request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/apple-touch-icon-v3.png request
+INFO  2026-07-09T12:28:36 +11ms service=server status=completed duration=11 method=GET path=/apple-touch-icon-v3.png request
+INFO  2026-07-09T12:28:36 +36ms service=server method=GET path=/global/config request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/global/config request
+INFO  2026-07-09T12:28:36 +4ms service=server status=completed duration=4 method=GET path=/global/config request
+INFO  2026-07-09T12:28:36 +40ms service=server method=GET path=/global/event request
+INFO  2026-07-09T12:28:36 +1ms service=server status=started method=GET path=/global/event request
+INFO  2026-07-09T12:28:36 +1ms service=server global event connected
+INFO  2026-07-09T12:28:36 +9ms service=server status=completed duration=10 method=GET path=/global/event request
+INFO  2026-07-09T12:28:36 +1ms service=server method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:36 +14ms service=server status=completed duration=13 method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:36 +1ms service=server method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:36 +1ms service=server status=started method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:36 +1ms service=server method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:36 +2ms service=server method=GET path=/provider request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/provider request
+INFO  2026-07-09T12:28:36 +5ms service=server method=GET path=/path request
+INFO  2026-07-09T12:28:36 +0ms service=server status=started method=GET path=/path request
+INFO  2026-07-09T12:28:36 +2ms service=server status=completed duration=2 method=GET path=/path request
+INFO  2026-07-09T12:28:37 +163ms service=provider status=started state
+INFO  2026-07-09T12:28:37 +64ms service=provider init
+INFO  2026-07-09T12:28:37 +7ms service=server status=completed duration=244 method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:37 +1ms service=server status=completed duration=244 method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:37 +22ms service=server method=GET path=/project request
+INFO  2026-07-09T12:28:37 +0ms service=server status=started method=GET path=/project request
+INFO  2026-07-09T12:28:37 +6ms service=server status=completed duration=6 method=GET path=/project request
+INFO  2026-07-09T12:28:37 +84ms service=provider providerID=mimo found
+INFO  2026-07-09T12:28:37 +0ms service=provider providerID=xiaomi found
+INFO  2026-07-09T12:28:37 +0ms service=provider status=completed duration=184 state
+INFO  2026-07-09T12:28:37 +94ms service=server status=completed duration=448 method=GET path=/provider request
+INFO  2026-07-09T12:28:39 +1703ms service=server method=GET path=/find/file request
+INFO  2026-07-09T12:28:39 +0ms service=server status=started method=GET path=/find/file request
+INFO  2026-07-09T12:28:39 +114ms service=file query= kind=directory search
+INFO  2026-07-09T12:28:39 +10ms service=server status=completed duration=123 method=GET path=/find/file request
+INFO  2026-07-09T12:28:39 +49ms service=server method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:39 +0ms service=server status=started method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:39 +7ms service=server status=completed duration=7 method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:39 +4ms service=server method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:39 +1ms service=server status=started method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:39 +1ms service=server method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:39 +1ms service=server status=started method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:39 +4ms service=server status=completed duration=4 method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:39 +4ms service=server status=completed duration=11 method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:39 +21ms service=server method=GET path=/assets/sprite-Fb-TFjRY.svg request
+INFO  2026-07-09T12:28:39 +1ms service=server status=started method=GET path=/assets/sprite-Fb-TFjRY.svg request
+INFO  2026-07-09T12:28:39 +14ms service=server status=completed duration=14 method=GET path=/assets/sprite-Fb-TFjRY.svg request
+WARN  2026-07-09T12:28:39 +159ms service=config dir=/data/data/com.termux/files/home/.config/mimocode error=Cause([Fail(NpmInstallFailedError (cause: @mimo-ai/plugin: No matching version found for @mimo-ai/plugin@0.1.0.))]) background dependency install failed
+INFO  2026-07-09T12:28:40 +1249ms service=server method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:40 +0ms service=server status=started method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:40 +3ms service=server status=completed duration=3 method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:40 +9ms service=server method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:40 +1ms service=server status=started method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:40 +7ms service=server status=completed duration=7 method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:40 +3ms service=server method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:40 +0ms service=server status=started method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:40 +13ms service=server status=completed duration=12 method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:46 +5809ms service=server method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:46 +0ms service=server status=started method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:46 +7ms service=server status=completed duration=7 method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:46 +6ms service=server method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:46 +0ms service=server status=started method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:46 +2ms service=server method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:46 +0ms service=server status=started method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:46 +3ms service=server status=completed duration=3 method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:46 +7ms service=server status=completed duration=12 method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:47 +751ms service=server method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:47 +0ms service=server status=started method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:47 +4ms service=server method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:47 +0ms service=server status=started method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:47 +2ms service=server method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:47 +0ms service=server status=started method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:28:47 +4ms service=server status=completed duration=10 method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:28:47 +5ms service=server status=completed duration=11 method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:28:47 +2ms service=server status=completed duration=10 method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:29:14 +27369ms service=server method=GET path=/assets/dialog-settings-ijbs9cG8.js request
+INFO  2026-07-09T12:29:14 +1ms service=server status=started method=GET path=/assets/dialog-settings-ijbs9cG8.js request
+INFO  2026-07-09T12:29:14 +2ms service=server method=GET path=/assets/select-DxR7MZlV.js request
+INFO  2026-07-09T12:29:14 +0ms service=server status=started method=GET path=/assets/select-DxR7MZlV.js request
+INFO  2026-07-09T12:29:14 +2ms service=server method=GET path=/assets/switch-CsJmHw2g.js request
+INFO  2026-07-09T12:29:14 +1ms service=server status=started method=GET path=/assets/switch-CsJmHw2g.js request
+INFO  2026-07-09T12:29:14 +1ms service=server method=GET path=/assets/dialog-connect-provider-DHAgVF8a.js request
+INFO  2026-07-09T12:29:14 +0ms service=server status=started method=GET path=/assets/dialog-connect-provider-DHAgVF8a.js request
+INFO  2026-07-09T12:29:14 +1ms service=server method=GET path=/assets/provider-icon-2MDQOjI1.js request
+INFO  2026-07-09T12:29:14 +0ms service=server status=started method=GET path=/assets/provider-icon-2MDQOjI1.js request
+INFO  2026-07-09T12:29:14 +4ms service=server global event disconnected
+INFO  2026-07-09T12:29:14 +2ms service=server method=GET path=/assets/dialog-select-provider-CEzponGu.js request
+INFO  2026-07-09T12:29:14 +1ms service=server status=started method=GET path=/assets/dialog-select-provider-CEzponGu.js request
+INFO  2026-07-09T12:29:14 +3ms service=server status=completed duration=15 method=GET path=/assets/select-DxR7MZlV.js request
+INFO  2026-07-09T12:29:14 +2ms service=server status=completed duration=14 method=GET path=/assets/switch-CsJmHw2g.js request
+INFO  2026-07-09T12:29:14 +2ms service=server status=completed duration=15 method=GET path=/assets/dialog-connect-provider-DHAgVF8a.js request
+INFO  2026-07-09T12:29:14 +2ms service=server status=completed duration=23 method=GET path=/assets/dialog-settings-ijbs9cG8.js request
+INFO  2026-07-09T12:29:14 +2ms service=server status=completed duration=18 method=GET path=/assets/provider-icon-2MDQOjI1.js request
+INFO  2026-07-09T12:29:14 +3ms service=server status=completed duration=15 method=GET path=/assets/dialog-select-provider-CEzponGu.js request
+INFO  2026-07-09T12:29:14 +73ms service=server method=GET path=/global/event request
+INFO  2026-07-09T12:29:14 +0ms service=server status=started method=GET path=/global/event request
+INFO  2026-07-09T12:29:14 +0ms service=server global event connected
+INFO  2026-07-09T12:29:14 +2ms service=server status=completed duration=2 method=GET path=/global/event request
+INFO  2026-07-09T12:29:14 +1ms service=server method=GET path=/find/file request
+INFO  2026-07-09T12:29:14 +0ms service=server status=started method=GET path=/find/file request
+INFO  2026-07-09T12:29:14 +14ms service=server method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:29:14 +0ms service=server status=started method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:29:14 +1ms service=server method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:29:14 +0ms service=server status=started method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:29:14 +1ms service=server method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:29:14 +1ms service=server status=started method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:29:14 +3ms service=server status=completed duration=6 method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:29:14 +2ms service=server status=completed duration=7 method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:29:14 +1ms service=server status=completed duration=6 method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:29:14 +37ms service=file query= kind=directory search
+INFO  2026-07-09T12:29:14 +2ms service=server status=completed duration=62 method=GET path=/find/file request
+INFO  2026-07-09T12:29:14 +2ms service=server method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:29:14 +0ms service=server status=started method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:29:14 +19ms service=server status=completed duration=19 method=GET path=/favicon-v3.ico request
+INFO  2026-07-09T12:29:14 +2ms service=server method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:29:14 +0ms service=server status=started method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:29:14 +19ms service=server status=completed duration=19 method=GET path=/favicon-v3.svg request
+INFO  2026-07-09T12:29:14 +18ms service=server method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:29:14 +0ms service=server status=started method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:29:14 +12ms service=server status=completed duration=11 method=GET path=/favicon-96x96-v3.png request
+INFO  2026-07-09T12:29:15 +376ms service=server method=GET path=/assets/sprite-Fb-TFjRY.svg request
+INFO  2026-07-09T12:29:15 +0ms service=server status=started method=GET path=/assets/sprite-Fb-TFjRY.svg request
+INFO  2026-07-09T12:29:15 +12ms service=server status=completed duration=12 method=GET path=/assets/sprite-Fb-TFjRY.svg request
+INFO  2026-07-09T12:29:18 +3183ms service=server global event disconnected
